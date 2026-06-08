@@ -171,8 +171,8 @@
     }
 
     // ==================== SUPABASE CONFIG ====================
-    const SUPABASE_URL = 'https://xtqnofdbfxaknachrwdg.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_x-6siGxMwoVG3Buolx2hBA_WzV0yJUJ';
+    const SUPABASE_URL = 'https://sovjuzzwfzyxamcdoisd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_I9ZS1PlzoGovsCzaCdP1gQ_dLdkVR6C';
     // NEVER use sb_secret key client-side â€” only use publishable key above
     let sbClient = null;
     try {
@@ -2124,6 +2124,226 @@
     }
 
     // 1. LOGIN PAGE
+
+    function DynamicQRCode({ text, width = 170 }) {
+      const canvasRef = useRef(null);
+      const [error, setError] = useState(false);
+
+      useEffect(() => {
+        setError(false);
+        if (canvasRef.current && text) {
+          if (typeof QRCode !== 'undefined') {
+            QRCode.toCanvas(canvasRef.current, text, { width: width, margin: 1 }, function(err) {
+              if (err) {
+                console.error(err);
+                setError(true);
+              }
+            });
+          } else {
+            setError(true);
+          }
+        }
+      }, [text, width]);
+
+      if (error) {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${width}x${width}&data=${encodeURIComponent(text)}`;
+        return <img src={qrUrl} alt="QR Code" className="mx-auto border border-zinc-200 rounded-xl" style={{ width: `${width}px`, height: `${width}px` }} />;
+      }
+
+      return <canvas ref={canvasRef} className="mx-auto border border-zinc-200 rounded-xl" />;
+    }
+
+
+    function POSScannerModal({ onClose, onScanSuccess, onPhotoCapture, appState }) {
+      const videoRef = useRef(null);
+      const canvasRef = useRef(null);
+      const [stream, setStream] = useState(null);
+      const [cameraError, setCameraError] = useState('');
+      const animationRef = useRef(null);
+
+      useEffect(() => {
+        let activeStream = null;
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+          .then(s => {
+            activeStream = s;
+            setStream(s);
+            if (videoRef.current) {
+              videoRef.current.srcObject = s;
+              videoRef.current.setAttribute("playsinline", true);
+              videoRef.current.play();
+            }
+          })
+          .catch(err => {
+            console.error("Gagal kamera:", err);
+            setCameraError("Tidak dapat mengakses kamera. Pastikan izin kamera aktif.");
+          });
+
+        return () => {
+          if (activeStream) {
+            activeStream.getTracks().forEach(track => track.stop());
+          }
+          if (animationRef.current) {
+            cancelAnimationFrame(animationRef.current);
+          }
+        };
+      }, []);
+
+      const tick = () => {
+        if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
+          const video = videoRef.current;
+          const canvas = canvasRef.current;
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = 300;
+            canvas.height = 300;
+            const size = Math.min(video.videoWidth, video.videoHeight);
+            const sx = (video.videoWidth - size) / 2;
+            const sy = (video.videoHeight - size) / 2;
+            ctx.drawImage(video, sx, sy, size, size, 0, 0, canvas.width, canvas.height);
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            try {
+              const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: "dontInvert",
+              });
+              if (code && code.data) {
+                onScanSuccess(code.data);
+                return;
+              }
+            } catch(e) {
+              console.error("jsQR error:", e);
+            }
+          }
+        }
+        animationRef.current = requestAnimationFrame(tick);
+      };
+
+      useEffect(() => {
+        if (stream) {
+          animationRef.current = requestAnimationFrame(tick);
+        }
+      }, [stream]);
+
+      const handleCapture = () => {
+        if (canvasRef.current) {
+          const photo = canvasRef.current.toDataURL('image/png');
+          onPhotoCapture(photo);
+        }
+      };
+
+      const handleFileUpload = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let qrCodeDecoded = null;
+            try {
+              const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: "dontInvert",
+              });
+              if (code && code.data) {
+                qrCodeDecoded = code.data;
+              }
+            } catch (err) {
+              console.error("jsQR error:", err);
+            }
+            
+            if (qrCodeDecoded) {
+              onScanSuccess(qrCodeDecoded);
+            } else {
+              const maxDim = 600;
+              let w = img.width;
+              let h = img.height;
+              if (w > h) {
+                if (w > maxDim) { h *= maxDim / w; w = maxDim; }
+              } else {
+                if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+              }
+              const outputCanvas = document.createElement('canvas');
+              outputCanvas.width = w;
+              outputCanvas.height = h;
+              const outputCtx = outputCanvas.getContext('2d');
+              outputCtx.drawImage(img, 0, 0, w, h);
+              
+              const photo = outputCanvas.toDataURL('image/jpeg', 0.85);
+              onPhotoCapture(photo);
+            }
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out] border border-zinc-200">
+            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <div>
+                <h3 className="text-lg font-bold text-zinc-800 text-left">Pindai QR / Barcode / Foto</h3>
+                <p className="text-xs text-zinc-500 text-left mt-1">Arahkan kamera ke kode QR/barcode atau klik Ambil Foto</p>
+              </div>
+              <button onClick={onClose} className="p-2 bg-zinc-100 rounded-full hover:bg-zinc-200"><Icon name="x" size={16} /></button>
+            </div>
+            
+            <div className="p-6 flex flex-col items-center">
+              {cameraError ? (
+                <div className="w-full h-64 bg-zinc-50 rounded-2xl flex flex-col items-center justify-center text-zinc-400 border border-dashed border-zinc-200 p-4 mb-4">
+                  <Icon name="camera-off" size={48} className="mb-2 text-zinc-300" />
+                  <p className="text-xs font-semibold text-center text-zinc-500 leading-normal">{cameraError}</p>
+                </div>
+              ) : (
+                <div className="w-full aspect-square bg-zinc-950 rounded-2xl relative overflow-hidden border-4 border-zinc-900 shadow-inner flex items-center justify-center mb-4">
+                  <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" />
+                  <canvas ref={canvasRef} className="hidden" />
+                  <div className="absolute inset-0 border-[32px] border-black/45 pointer-events-none">
+                    <div className="w-full h-full border border-zinc-700/80 relative">
+                      <div className="absolute inset-x-0 top-1/2 h-0.5 bg-zinc-400/80 animate-pulse"></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              <div className="w-full flex flex-col gap-3">
+                <div className="flex gap-3">
+                  {!cameraError && (
+                    <button 
+                      onClick={handleCapture}
+                      type="button"
+                      className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition"
+                    >
+                      <Icon name="camera" size={16} /> Ambil Foto
+                    </button>
+                  )}
+                  <button 
+                    onClick={onClose} 
+                    type="button"
+                    className="flex-1 py-2.5 bg-zinc-150 hover:bg-zinc-200 text-zinc-750 rounded-xl font-semibold transition"
+                  >
+                    Batal
+                  </button>
+                </div>
+
+                <label className="w-full py-2.5 bg-white border border-zinc-250 hover:bg-zinc-50 text-zinc-700 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-sm">
+                  <Icon name="upload" size={16} />
+                  <span>Unggah File Gambar / Bukti Scan</span>
+                  <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
 
     function ProductsPage() {
       const app = useContext(AppContext);
