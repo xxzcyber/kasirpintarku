@@ -12687,12 +12687,18 @@
 
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="w-14 h-14 bg-sky-655 text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 relative group border-2 border-white"
+            style={{background: 'linear-gradient(135deg, #4f46e5, #0ea5e9)'}}
+            className="w-14 h-14 text-white rounded-full shadow-[0_8px_30px_rgba(79,70,229,0.4)] flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 relative group"
           >
-            {isOpen ? <Icon name="x" size={24} /> : <Icon name="message-circle" size={24} className="animate-pulse" />}
+            <div className={`transition-all duration-300 ${isOpen ? 'rotate-90 scale-90' : 'rotate-0 scale-100'}`}>
+              {isOpen ? <Icon name="x" size={22} /> : <Icon name="bot" size={22} />}
+            </div>
             {!isOpen && (
-              <span className="absolute right-16 px-3 py-1.5 bg-zinc-950 text-white text-[10px] font-bold rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none whitespace-nowrap">
-                Tanya AI Asisten
+              <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-zinc-900 rounded-full animate-pulse"></span>
+            )}
+            {!isOpen && (
+              <span className="absolute right-16 px-3 py-1.5 bg-zinc-950/95 border border-zinc-800 text-zinc-200 text-[10px] font-bold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none whitespace-nowrap">
+                AI Asisten Smile POS
               </span>
             )}
           </button>
