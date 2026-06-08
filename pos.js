@@ -17,8 +17,8 @@
     }
 
     // ==================== SUPABASE CONFIG ====================
-    const SUPABASE_URL = 'https://xtqnofdbfxaknachrwdg.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_x-6siGxMwoVG3Buolx2hBA_WzV0yJUJ';
+    const SUPABASE_URL = 'https://sovjuzzwfzyxamcdoisd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_I9ZS1PlzoGovsCzaCdP1gQ_dLdkVR6C';
     // NEVER use sb_secret key client-side â€” only use publishable key above
     let sbClient = null;
     try {
@@ -856,6 +856,7 @@
       });
       const [cart, setCart] = useState([]);
       const [sidebar, setSidebar] = useState(false); // Default tertutup di mobile
+      const [isPanicMode, setIsPanicMode] = useState(false);
       const [toasts, setToasts] = useState([]);
       const [dbVersion, setDbVersion] = useState(0);
 
@@ -1004,6 +1005,15 @@
 
         // Auto-buka sidebar jika layar lebar
         if (window.innerWidth > 768) setSidebar(true);
+
+        const handleGlobalKeyDown = (e) => {
+          if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'p') {
+            e.preventDefault();
+            setIsPanicMode(prev => !prev);
+          }
+        };
+        window.addEventListener('keydown', handleGlobalKeyDown);
+        return () => window.removeEventListener('keydown', handleGlobalKeyDown);
       }, []);
 
       // Roles that get the admin workspace (not POS/cashier screen)
@@ -1787,7 +1797,7 @@
       };
 
       return {
-        user, page, cart, sidebar, toasts, dbVersion,
+        user, page, cart, sidebar, toasts, dbVersion, isPanicMode, setIsPanicMode,
         activeShift, isLocked, syncEnabled, syncCode, syncStatus, bypassApproved,
         showSyncModal, showTutupShiftModal,
         selectedMember, setSelectedMember, discount, setDiscount, roundingMode, setRoundingMode,
@@ -2063,7 +2073,7 @@
       const handleTwoFactorSubmit = async (e) => {
         e.preventDefault();
         setTwoFactorError('');
-        if (twoFactorCode === '123456') {
+        if (twoFactorCode === '333888') {
           const { user, dbContext } = twoFactorUser;
           setFailedAttempts(0);
           localStorage.setItem('login_failed_attempts', '0');
@@ -2233,9 +2243,7 @@
                     className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl outline-none focus:bg-white focus:border-sky-500 text-center font-bold tracking-widest text-lg"
                     autoFocus
                   />
-                  <span className="block text-[10px] text-sky-600 font-semibold text-center mt-2.5 bg-sky-50 py-1.5 rounded-lg border border-sky-100">
-                    Petunjuk Uji Coba: Masukkan kode "123456" untuk konfirmasi.
-                  </span>
+
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 pt-2">
@@ -17708,7 +17716,7 @@
       return (
         <aside className={`${sidebar ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 fixed md:static inset-y-0 left-0 z-40 w-64 bg-zinc-900 text-white transition-transform duration-300 flex flex-col no-print`}>
           <div className="h-16 flex items-center px-6 border-b border-zinc-800 justify-between md:justify-start">
-            <div className="flex items-center gap-3">
+            <div onDoubleClick={() => app.setIsPanicMode(prev => !prev)} className="flex items-center gap-3 cursor-pointer select-none" title="Double click to trigger Emergency Panic Mode">
               <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center overflow-hidden border border-zinc-700">
                 <img src="./logo_smile.jpg" alt="Logo" className="w-full h-full object-cover" />
               </div>
@@ -18399,6 +18407,102 @@
       );
     }
 
+    function EmergencyCalculator({ onDeactivate }) {
+      const [display, setDisplay] = useState('0');
+      const [equation, setEquation] = useState('');
+      const [isReset, setIsReset] = useState(true);
+
+      const handleDigit = (digit) => {
+        if (display === '0' || isReset) {
+          setDisplay(digit);
+          setIsReset(false);
+        } else {
+          setDisplay(prev => prev + digit);
+        }
+      };
+
+      const handleOperator = (op) => {
+        setEquation(display + ' ' + op + ' ');
+        setIsReset(true);
+      };
+
+      const handleClear = () => {
+        setDisplay('0');
+        setEquation('');
+        setIsReset(true);
+      };
+
+      const handleBackspace = () => {
+        if (display.length > 1) {
+          setDisplay(prev => prev.slice(0, -1));
+        } else {
+          setDisplay('0');
+        }
+      };
+
+      const handleEquals = () => {
+        if (display === '911' || equation.trim() === '911') {
+          onDeactivate();
+          return;
+        }
+
+        try {
+          const expr = equation + display;
+          const sanitized = expr.replace(/[^-()\d/*+.]/g, '');
+          const result = new Function('return (' + sanitized + ')')();
+          setDisplay(String(result));
+          setEquation('');
+          setIsReset(true);
+        } catch (err) {
+          setDisplay('Error');
+          setIsReset(true);
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-zinc-100 font-sans text-zinc-800">
+          <div className="w-full max-w-sm p-6 bg-white rounded-3xl shadow-2xl border border-zinc-200">
+            <div className="flex justify-between items-center mb-6">
+              <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Standard Calculator
+              </span>
+              <span className="text-[10px] font-mono text-zinc-400">v1.2.0</span>
+            </div>
+            
+            <div className="bg-zinc-50 px-4 py-6 rounded-2xl mb-6 text-right border border-zinc-100 shadow-inner">
+              <div className="text-xs text-zinc-400 h-5 font-mono">{equation}</div>
+              <div className="text-3xl font-bold font-mono tracking-tight text-zinc-800 truncate">{display}</div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-3">
+              <button onClick={handleClear} className="p-4 bg-rose-50 text-rose-600 rounded-xl font-bold text-lg hover:bg-rose-100 active:scale-95 transition">C</button>
+              <button onClick={handleBackspace} className="p-4 bg-zinc-100 text-zinc-600 rounded-xl font-bold text-lg hover:bg-zinc-200 active:scale-95 transition">⌫</button>
+              <button onClick={() => handleOperator('/')} className="p-4 bg-sky-50 text-sky-600 rounded-xl font-bold text-lg hover:bg-sky-100 active:scale-95 transition">÷</button>
+              <button onClick={() => handleOperator('*')} className="p-4 bg-sky-50 text-sky-600 rounded-xl font-bold text-lg hover:bg-sky-100 active:scale-95 transition">×</button>
+
+              <button onClick={() => handleDigit('7')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">7</button>
+              <button onClick={() => handleDigit('8')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">8</button>
+              <button onClick={() => handleDigit('9')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">9</button>
+              <button onClick={() => handleOperator('-')} className="p-4 bg-sky-50 text-sky-600 rounded-xl font-bold text-lg hover:bg-sky-100 active:scale-95 transition">-</button>
+
+              <button onClick={() => handleDigit('4')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">4</button>
+              <button onClick={() => handleDigit('5')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">5</button>
+              <button onClick={() => handleDigit('6')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">6</button>
+              <button onClick={() => handleOperator('+')} className="p-4 bg-sky-50 text-sky-600 rounded-xl font-bold text-lg hover:bg-sky-100 active:scale-95 transition">+</button>
+
+              <button onClick={() => handleDigit('1')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">1</button>
+              <button onClick={() => handleDigit('2')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">2</button>
+              <button onClick={() => handleDigit('3')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">3</button>
+              <button onClick={handleEquals} className="row-span-2 p-4 bg-sky-600 text-white rounded-xl font-bold text-lg hover:bg-sky-700 active:scale-95 transition flex items-center justify-center">=</button>
+
+              <button onClick={() => handleDigit('0')} className="col-span-2 p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">0</button>
+              <button onClick={() => handleDigit('.')} className="p-4 bg-zinc-50 text-zinc-700 rounded-xl font-bold text-lg hover:bg-zinc-100 active:scale-95 transition">.</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     // ==================== MAIN APP COMPONENT ====================
     function App() {
       const appState = useAppState();
@@ -18449,6 +18553,10 @@
 
           {appState.showSyncModal && (
             <SyncModal appState={appState} />
+          )}
+
+          {appState.isPanicMode && appState.user && (
+            <EmergencyCalculator onDeactivate={() => appState.setIsPanicMode(false)} />
           )}
 
           {appState.showSuccessModal && appState.lastTransaction && (
