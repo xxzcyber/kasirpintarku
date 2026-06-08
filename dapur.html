@@ -9137,6 +9137,281 @@
 
     // ==================== OPERATIONAL HOURS OVERLAY ====================
 
+    function AIChatbot({ appState }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const [messages, setMessages] = useState([
+        { id: 1, sender: 'bot', text: 'Halo! Saya AI Smile POS Assistant. Ada yang bisa saya bantu hari ini seputar penggunaan sistem atau kendala operasional toko?', timestamp: new Date() }
+      ]);
+      const [inputValue, setInputValue] = useState('');
+      const [isTyping, setIsTyping] = useState(false);
+      const chatEndRef = useRef(null);
+
+      useEffect(() => {
+        if (chatEndRef.current) {
+          chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, [messages, isTyping]);
+
+      const quickQuestions = [
+        "Cara masuk Mode Panik?",
+        "Bagaimana koneksi printer?",
+        "Apa itu Buka/Tutup Shift?",
+        "Solusi stok menipis?"
+      ];
+
+      const getAIResponse = (query) => {
+        const text = query.toLowerCase().trim();
+        
+        // Out of scope check
+        const posKeywords = [
+          'pos', 'smile', 'kasir', 'printer', 'scanner', 'struk', 'panik', 'panic', 'shift', 'stok',
+          'produk', 'laporan', 'login', 'owner', 'admin', 'dapur', 'password', 'bypass', 'jam',
+          'operasional', 'transaksi', 'bayar', 'qris', 'tunai', 'grosir', 'member', 'pelanggan',
+          'akun', 'delete', 'sync', 'gudang', 'selisih', 'saldo', 'pengadaan', 'beli', 'sistem',
+          'error', 'kamera', 'webcam', 'device', 'session', 'log', 'audit', 'keuangan', 'bantuan',
+          'fitur', 'panduan', 'shortcut', 'cara', 'bagaimana', 'masalah', 'kendala', 'omset',
+          'penjualan', 'untung', 'laba', 'siapa saya', 'perintah', 'bantuan', 'kunci', 'keranjang',
+          'singkron', 'sinkron'
+        ];
+        
+        const isPosRelated = posKeywords.some(keyword => text.includes(keyword));
+        
+        if (!isPosRelated && text.length > 5) {
+          return "Maaf, sebagai AI Asisten Smile POS, saya didesain khusus untuk membantu menjawab seputar sistem Smile POS, manajemen toko, dan operasional bisnis ini. Silakan tanyakan hal-hal yang berkaitan dengan fitur atau kendala Smile POS.";
+        }
+
+        const db = getDB();
+
+        // 1. ACTION COMMANDS
+        if (text.includes('mode panik') || text.includes('darurat')) {
+          setTimeout(() => { if (appState.setIsPanicMode) appState.setIsPanicMode(true); }, 50);
+          return "Siaga! Saya telah mengaktifkan Mode Panik (Kalkulator Darurat). Layar disamarkan secara instan. Ketik 911 lalu tekan = di kalkulator untuk kembali.";
+        }
+        if (text.includes('tutup shift')) {
+          setTimeout(() => { if (appState.setShowTutupShiftModal) appState.setShowTutupShiftModal(true); }, 50);
+          return "Baik, jendela audit & penutupan shift telah dibuka.";
+        }
+        if (text.includes('sinkron database') || text.includes('sync database') || text.includes('sinkronisasi') || text.includes('singkron')) {
+          setTimeout(() => { if (appState.setShowSyncModal) appState.setShowSyncModal(true); }, 50);
+          return "Siap! Jendela sinkronisasi cloud database Supabase telah dibuka.";
+        }
+        if (text.includes('kosongkan keranjang') || text.includes('bersihkan keranjang')) {
+          setTimeout(() => { if (appState.clearCart) appState.clearCart(); }, 50);
+          return "Keranjang transaksi belanja kasir Anda telah dikosongkan.";
+        }
+        if (text.includes('kunci layar') || text.includes('lock screen')) {
+          setTimeout(() => { if (appState.lockScreen) appState.lockScreen(); }, 50);
+          return "Layar POS berhasil dikunci untuk mengamankan sesi kerja Anda.";
+        }
+        if (text.includes('buka laporan')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('reports'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Laporan & Analitik.";
+        }
+        if (text.includes('buka produk')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('products'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Manajemen Produk.";
+        }
+        if (text.includes('buka kasir')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('pos'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Kasir POS.";
+        }
+        if (text.includes('buka pembelian') || text.includes('buka pengadaan')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('purchases'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Pengadaan Barang (Pembelian).";
+        }
+        if (text.includes('buka user') || text.includes('buka akun')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('users'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Manajemen Akun Pengguna.";
+        }
+
+        // 2. LIVE QUERY RESPONSES
+        if (text.includes('omset') || text.includes('penjualan hari ini') || text.includes('untung') || text.includes('laba')) {
+          const todayStr = new Date().toLocaleDateString('en-CA');
+          const todayTx = (db.transactions || []).filter(t => {
+            const d = new Date(t.date || t.timestamp);
+            return d.toLocaleDateString('en-CA') === todayStr;
+          });
+          const rev = todayTx.reduce((sum, t) => sum + (t.total || 0), 0);
+          const prf = todayTx.reduce((sum, t) => sum + (t.profit || 0), 0);
+          return `Laporan Penjualan Hari Ini:\n- Omset kotor: Rp ${rev.toLocaleString('id-ID')}\n- Estimasi Laba Bersih: Rp ${prf.toLocaleString('id-ID')}\n- Total Transaksi: ${todayTx.length} kali.\n\nData ini diambil langsung dari database lokal Anda saat ini.`;
+        }
+
+        if (text.includes('stok menipis') || text.includes('barang habis') || text.includes('stok kritis')) {
+          const lowStock = (db.products || []).filter(p => p.active !== false && (p.stock || 0) <= (p.minStock || 5));
+          if (lowStock.length === 0) {
+            return "Kabar baik! Semua produk terdeteksi memiliki stok yang aman dan melimpah di atas batas minimum.";
+          }
+          const list = lowStock.slice(0, 5).map(p => `- ${p.name} (Stok: ${p.stock} Pcs, Min: ${p.minStock || 5})`).join('\n');
+          return `Peringatan Stok Menipis!\nAda ${lowStock.length} produk di bawah batas aman. Berikut 5 teratas:\n${list}\n\nSegera hubungi supplier atau buat daftar pengadaan di halaman Pembelian.`;
+        }
+
+        if (text.includes('siapa saya') || text.includes('akun saya') || text.includes('role saya')) {
+          const name = appState.user?.name || 'Kasir';
+          const role = appState.user?.role || 'Staff';
+          const email = appState.user?.email || '';
+          return `Informasi Sesi Aktif:\n- Nama Pengguna: ${name}\n- Hak Akses (Role): ${role}\n- Email Akun: ${email || 'tidak diset'}`;
+        }
+
+        if (text.includes('shift') || text.includes('saldo kas')) {
+          if (appState.activeShift) {
+            return `Informasi Shift Aktif:\n- Kasir: ${appState.activeShift.cashierName}\n- Waktu Buka: ${new Date(appState.activeShift.startTime).toLocaleTimeString('id-ID')}\n- Kas Awal: Rp ${appState.activeShift.startBalance.toLocaleString('id-ID')}\n- Status: Berjalan`;
+          }
+          return "Saat ini belum ada shift kasir yang sedang berjalan. Silakan buka shift baru di halaman POS Kasir terlebih dahulu.";
+        }
+
+        if (text.includes('perintah') || text.includes('apa yang bisa kamu lakukan') || text.includes('fitur chatbot')) {
+          return "Saya adalah asisten AI interaktif Smile POS. Saya dapat memproses obrolan Anda dan melakukan aksi langsung di layar Anda!\n\nCoba ketik perintah berikut:\n- **'buka laporan'** - Navigasi ke analitik\n- **'kunci layar'** - Mengunci sesi Smile POS\n- **'masuk mode panik'** - Penyamaran darurat kalkulator\n- **'tutup shift'** - Buka penutupan kas\n- **'kosongkan keranjang'** - Bersihkan keranjang kasir\n- **'omset hari ini'** - Cek total laba saat ini\n- **'stok menipis'** - Cek peringatan stok barang";
+        }
+
+        // Mode Panik / Panic Mode Info
+        if (text.includes('panik') || text.includes('panic') || text.includes('ctrl+shift+p') || text.includes('logo')) {
+          return "Mode Panik (Panic Mode) adalah fitur keamanan instan. Anda dapat mengaktifkannya dengan menekan tombol kombinasi 'Ctrl + Shift + P' atau mengklik logo SMILE POS sebanyak 2 kali di header secara cepat. Layar akan langsung disamarkan. Untuk keluar dari Mode Panik, ketik kode '911' lalu tekan tombol '=' (sama dengan) pada keyboard.";
+        }
+
+        // Printer Connection
+        if (text.includes('printer') || text.includes('cetak') || text.includes('struk') || text.includes('thermal')) {
+          return "Untuk menghubungkan printer struk:\n1. Klik ikon Pengaturan Hardware (ikon printer) di bar navigasi kanan atas.\n2. Pilih jenis koneksi: Bluetooth, USB, atau LAN/Wi-Fi.\n3. Nyalakan printer, lalu klik 'Cari Perangkat' atau 'Hubungkan'.\n4. Lakukan 'Test Print' untuk memverifikasi. Jika bermasalah, pastikan peramban mendapat izin akses perangkat.";
+        }
+
+        // Barcode Scanner
+        if (text.includes('scanner') || text.includes('barcode') || text.includes('scan')) {
+          return "Smile POS mendukung 2 jenis scanner:\n1. Kamera HP/Webcam: Digunakan langsung dengan menekan tombol Scan di kolom pencarian atau saat pembayaran.\n2. Scanner Fisik (USB/Bluetooth): Scanner Anda bertindak sebagai keyboard input. Cukup arahkan kursor ke kolom pencarian produk lalu scan barcode produk. Sistem juga menangkap scan barcode secara global jika dideteksi ketikan cepat (<35ms).";
+        }
+
+        // User role / Access levels
+        if (text.includes('akun') || text.includes('role') || text.includes('owner') || text.includes('admin') || text.includes('kasir') || text.includes('dapur')) {
+          return "Sistem Smile POS mendukung pembagian hak akses (role):\n- Owner (Pemilik): Memiliki akses penuh ke dashboard, analitik, bypass, dan persetujuan keamanan.\n- Admin (Gudang/Operasional): Mengelola database produk, stok, akun pengguna, dan pengadaan barang.\n- Kasir: Fokus pada halaman POS penjualan dan manajemen shift.\n- Dapur: Menampilkan antrean pesanan makanan/minuman yang siap dimasak.";
+        }
+
+        // General greeting / thanks
+        if (text.includes('halo') || text.includes('hi') || text.includes('selamat') || text.includes('pagi') || text.includes('siang') || text.includes('malam')) {
+          return "Halo! Ada yang bisa saya bantu seputar sistem Smile POS Anda? Silakan tanyakan mengenai pengaturan printer, barcode scanner, manajemen shift, stock barang, atau kendala transaksi.";
+        }
+
+        if (text.includes('terima kasih') || text.includes('thanks') || text.includes('makasih') || text.includes('oke') || text.includes('ok')) {
+          return "Sama-sama! Senang bisa membantu Anda. Jika ada kendala lain dalam operasional Smile POS, silakan tanyakan kembali.";
+        }
+
+        return "Saya memahami pertanyaan Anda terkait sistem Smile POS. Untuk bantuan lebih spesifik, pastikan Anda menanyakan tentang cara koneksi printer, scan barcode, tutup/buka shift kasir, manajemen produk stok, login 2FA Owner, atau sistem monitoring keamanan.";
+      };
+
+      const handleSend = (text) => {
+        if (!text.trim()) return;
+        
+        const userMsg = { id: Date.now(), sender: 'user', text, timestamp: new Date() };
+        setMessages(prev => [...prev, userMsg]);
+        setInputValue('');
+        setIsTyping(true);
+
+        setTimeout(() => {
+          const replyText = getAIResponse(text);
+          const botMsg = { id: Date.now() + 1, sender: 'bot', text: replyText, timestamp: new Date() };
+          setIsTyping(false);
+          setMessages(prev => [...prev, botMsg]);
+        }, 1000);
+      };
+
+      return (
+        <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end">
+          {isOpen && (
+            <div className="mb-4 w-[360px] h-[500px] bg-white rounded-[32px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] border border-zinc-150 overflow-hidden flex flex-col animate-[slideUp_0.3s_ease-out] text-left font-sans">
+              <div className="px-6 py-4 bg-sky-600 text-white flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-bold text-base border border-white/20 relative">
+                    🤖
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-sky-600 rounded-full"></span>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold tracking-wide">Smile POS Assistant</h4>
+                    <p className="text-[10px] text-sky-100 font-medium">Asisten AI • Online</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsOpen(false)} className="p-1.5 hover:bg-white/10 rounded-full transition text-white/90 hover:text-white">
+                  <Icon name="x" size={18} />
+                </button>
+              </div>
+
+              <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-zinc-50/50 custom-scroll">
+                {messages.map(msg => (
+                  <div key={msg.id} className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                    <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-sky-600 text-white rounded-br-none shadow-sm'
+                        : 'bg-white text-zinc-800 border border-zinc-200/80 rounded-bl-none shadow-2xs whitespace-pre-line'
+                    }`}>
+                      {msg.text}
+                    </div>
+                    <span className="text-[9px] text-zinc-400 font-medium mt-1 px-1">
+                      {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                ))}
+
+                {isTyping && (
+                  <div className="flex flex-col items-start">
+                    <div className="px-4 py-3 bg-white text-zinc-500 border border-zinc-200/80 rounded-2xl rounded-bl-none shadow-2xs flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce"></span>
+                      <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                      <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {messages.length === 1 && !isTyping && (
+                <div className="px-5 py-2.5 bg-zinc-50 border-t border-zinc-100 flex flex-wrap gap-1.5">
+                  {quickQuestions.map((q, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleSend(q)}
+                      className="px-2.5 py-1 bg-white hover:bg-sky-50 hover:text-sky-600 border border-zinc-200 rounded-lg text-[10px] font-bold text-zinc-600 transition shadow-3xs"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleSend(inputValue); }}
+                className="p-3 bg-white border-t border-zinc-100 flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={e => setInputValue(e.target.value)}
+                  placeholder="Tulis pesan Anda..."
+                  className="flex-1 px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-800 outline-none focus:bg-white focus:border-sky-500 transition shadow-2xs"
+                />
+                <button
+                  type="submit"
+                  disabled={!inputValue.trim() || isTyping}
+                  className="p-2.5 bg-sky-600 hover:bg-sky-700 disabled:bg-zinc-200 text-white rounded-xl transition shadow-md flex items-center justify-center"
+                >
+                  <Icon name="send" size={16} />
+                </button>
+              </form>
+            </div>
+          )}
+
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="w-14 h-14 bg-sky-655 text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 relative group border-2 border-white"
+          >
+            {isOpen ? <Icon name="x" size={24} /> : <Icon name="message-circle" size={24} className="animate-pulse" />}
+            {!isOpen && (
+              <span className="absolute right-16 px-3 py-1.5 bg-zinc-950 text-white text-[10px] font-bold rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none whitespace-nowrap">
+                Tanya AI Asisten
+              </span>
+            )}
+          </button>
+        </div>
+      );
+    }
+
+    // ==================== VOID WITH PIN MODAL ====================
+
     function EmergencyCalculator({ onDeactivate }) {
       const [display, setDisplay] = useState('0');
       const [equation, setEquation] = useState('');
@@ -9302,6 +9577,9 @@
 
           {appState.customAlert && (
             <CustomAlertModal customAlert={appState.customAlert} onClose={() => appState.setCustomAlert(null)} />
+          )}
+          {appState.user && (
+            <AIChatbot appState={appState} />
           )}
         </AppContext.Provider>
       );

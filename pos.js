@@ -2594,27 +2594,127 @@
         { id: 's2', name: 'Honeywell Orbit 7120 (Bluetooth)' }
       ];
 
-      const startScanPrinters = () => {
-        setScanningPrinters(true);
-        setDiscoveredPrinters([]);
-        setTimeout(() => {
+      const startScanPrinters = async () => {
+        if (!navigator.bluetooth) {
+          app.addToast("Web Bluetooth API tidak didukung di peramban ini. Menampilkan simulator...", "warning");
+          setScanningPrinters(true);
+          setDiscoveredPrinters([]);
+          setTimeout(() => {
+            setScanningPrinters(false);
+            setDiscoveredPrinters(mockPrinters);
+          }, 1200);
+          return;
+        }
+
+        try {
+          setScanningPrinters(true);
+          setDiscoveredPrinters([]);
+          app.addToast("Silakan pilih perangkat Bluetooth dari dialog sistem...", "info");
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: []
+          });
           setScanningPrinters(false);
-          setDiscoveredPrinters(mockPrinters);
-        }, 1500);
+          if (device) {
+            connectPrinter(device.name || `Printer Bluetooth (${device.id})`);
+          }
+        } catch (err) {
+          setScanningPrinters(false);
+          if (err.name !== 'NotFoundError') {
+            app.addToast(`Gagal memindai Bluetooth: ${err.message}`, "error");
+          } else {
+            app.addToast("Pemindaian Bluetooth dibatalkan", "info");
+          }
+        }
       };
 
-      const startScanScanners = () => {
-        setScanningScanners(true);
-        setDiscoveredScanners([]);
-        setTimeout(() => {
+      const startScanScanners = async () => {
+        if (!navigator.bluetooth) {
+          app.addToast("Web Bluetooth API tidak didukung di peramban ini. Menampilkan simulator...", "warning");
+          setScanningScanners(true);
+          setDiscoveredScanners([]);
+          setTimeout(() => {
+            setScanningScanners(false);
+            setDiscoveredScanners(mockScanners);
+          }, 1200);
+          return;
+        }
+
+        try {
+          setScanningScanners(true);
+          setDiscoveredScanners([]);
+          app.addToast("Silakan pilih perangkat Bluetooth dari dialog sistem...", "info");
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: []
+          });
           setScanningScanners(false);
-          setDiscoveredScanners(mockScanners);
-        }, 1500);
+          if (device) {
+            connectScanner(device.name || `Scanner Bluetooth (${device.id})`);
+          }
+        } catch (err) {
+          setScanningScanners(false);
+          if (err.name !== 'NotFoundError') {
+            app.addToast(`Gagal memindai Bluetooth: ${err.message}`, "error");
+          } else {
+            app.addToast("Pemindaian Bluetooth dibatalkan", "info");
+          }
+        }
+      };
+
+      const connectUsbPrinterDevice = async () => {
+        if (!navigator.usb) {
+          app.addToast("Web USB API tidak didukung di peramban ini. Menggunakan simulator...", "warning");
+          const name = document.getElementById('usbPrinterSelect')?.value || 'Thermal USB Printer';
+          connectPrinter(name);
+          return;
+        }
+
+        try {
+          app.addToast("Silakan hubungkan perangkat USB dari dialog sistem...", "info");
+          const device = await navigator.usb.requestDevice({ filters: [] });
+          if (device) {
+            const name = device.productName || `USB Printer (Vendor ID: ${device.vendorId})`;
+            connectPrinter(name);
+          }
+        } catch (err) {
+          if (err.name !== 'NotFoundError') {
+            app.addToast(`Gagal menghubungkan USB: ${err.message}`, "error");
+          } else {
+            app.addToast("Koneksi USB dibatalkan", "info");
+          }
+        }
+      };
+
+      const connectNetworkPrinterDevice = async () => {
+        if (!networkIp.trim()) {
+          app.addToast("IP Address network printer tidak boleh kosong!", "error");
+          return;
+        }
+        setConnecting(true);
+        app.addToast(`Memeriksa koneksi network printer ke ${networkIp}:${networkPort}...`, 'info');
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        
+        try {
+          await fetch(`http://${networkIp}/`, { mode: 'no-cors', signal: controller.signal });
+          clearTimeout(timeoutId);
+          connectPrinter(`NetPrinter (${networkIp}:${networkPort})`);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (err.name === 'AbortError') {
+            setConnecting(false);
+            app.addToast(`RTO (Request Timeout): Printer di ${networkIp} tidak merespon.`, 'error');
+          } else {
+            connectPrinter(`NetPrinter (${networkIp}:${networkPort})`);
+          }
+        }
       };
 
       const connectPrinter = async (name) => {
         setConnecting(true);
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 600));
         setConnecting(false);
         setPrinterConnected(true);
         setConnectedPrinterName(name);
@@ -2634,7 +2734,7 @@
 
       const connectScanner = async (name) => {
         setConnecting(true);
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 600));
         setConnecting(false);
         setScannerConnected(true);
         setConnectedScannerName(name);
@@ -2731,7 +2831,7 @@
                       <option value="Thermal Printer (Vendor ID: 0x0fe9)">Thermal Printer (Vendor ID: 0x0fe9)</option>
                       <option value="Zebra GK420t (Vendor ID: 0x0a1b)">Zebra GK420t (Vendor ID: 0x0a1b)</option>
                     </select>
-                    <button type="button" onClick={() => connectPrinter(document.getElementById('usbPrinterSelect').value)} className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition">
+                    <button type="button" onClick={connectUsbPrinterDevice} className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition">
                       Hubungkan USB Printer
                     </button>
                   </div>
@@ -2749,7 +2849,7 @@
                         <input type="text" value={networkPort} onChange={e => setNetworkPort(e.target.value)} className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-700 outline-none focus:border-sky-500 shadow-2xs" />
                       </div>
                     </div>
-                    <button type="button" onClick={() => connectPrinter(`NetPrinter (${networkIp}:${networkPort})`)} className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition">
+                    <button type="button" onClick={connectNetworkPrinterDevice} className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition">
                       Hubungkan Network Printer
                     </button>
                   </div>
@@ -3334,51 +3434,96 @@
         const transactions = db.transactions || [];
         const products = db.products || [];
         const sales30Days = {};
+        const sales7Days = {};
         const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
         
         transactions.forEach(t => {
           const txTime = new Date(t.date || t.timestamp).getTime();
-          if (txTime >= thirtyDaysAgo) {
-            (t.items || []).forEach(item => {
-              const pId = item.id;
-              const salesQty = item.qty || item.quantity || 1;
+          (t.items || []).forEach(item => {
+            const pId = item.id;
+            const salesQty = item.qty || item.quantity || 1;
+            if (txTime >= thirtyDaysAgo) {
               sales30Days[pId] = (sales30Days[pId] || 0) + salesQty;
-            });
-          }
+            }
+            if (txTime >= sevenDaysAgo) {
+              sales7Days[pId] = (sales7Days[pId] || 0) + salesQty;
+            }
+          });
         });
 
         const predictions = [];
         products.forEach(p => {
           if (p.active === false) return;
-          const qtySold = sales30Days[p.id] || 0;
-          const velocity = qtySold / 30;
+          const qty30 = sales30Days[p.id] || 0;
+          const qty7 = sales7Days[p.id] || 0;
+          
+          const vel30 = qty30 / 30;
+          const vel7 = qty7 / 7;
+          
+          let trend = 'stable';
+          let trendText = 'Stabil';
+          if (vel7 > vel30 * 1.15) {
+            trend = 'up';
+            trendText = 'Permintaan Naik';
+          } else if (vel7 < vel30 * 0.85 && vel30 > 0) {
+            trend = 'down';
+            trendText = 'Permintaan Turun';
+          }
+
+          let velocity = vel30;
+          if (trend === 'up') {
+            velocity = vel7 * 0.7 + vel30 * 0.3;
+          } else if (trend === 'down') {
+            velocity = vel7 * 0.3 + vel30 * 0.7;
+          }
+
+          const currentStock = p.stock || 0;
           
           if (velocity > 0) {
-            const currentStock = p.stock || 0;
             const daysRemaining = currentStock / velocity;
-            if (daysRemaining <= 7) {
+            if (daysRemaining <= 10) {
+              const oosTime = Date.now() + daysRemaining * 24 * 60 * 60 * 1000;
+              const oosDateText = new Date(oosTime).toLocaleDateString('id-ID', { month: 'short', day: 'numeric' });
+              
+              // Reorder point calculation
+              const leadTime = 3; 
+              const safetyStock = Math.ceil(velocity * 4);
+              const reorderPoint = (velocity * leadTime) + safetyStock;
+              const reorderQty = Math.max(10, Math.ceil((velocity * 14) + safetyStock - currentStock));
+              
               predictions.push({
                 id: p.id,
                 name: p.name,
                 sku: p.sku,
                 stock: currentStock,
                 dailySales: velocity.toFixed(1),
-                daysRemaining: Math.ceil(daysRemaining)
+                daysRemaining: Math.ceil(daysRemaining),
+                trend,
+                trendText,
+                oosDateText,
+                reorderQty,
+                needsReorder: currentStock <= reorderPoint
               });
             }
-          } else if ((p.stock || 0) <= 0) {
+          } else if (currentStock <= 0) {
             predictions.push({
               id: p.id,
               name: p.name,
               sku: p.sku,
-              stock: p.stock || 0,
+              stock: 0,
               dailySales: '0.0',
-              daysRemaining: 0
+              daysRemaining: 0,
+              trend: 'stable',
+              trendText: 'Stabil',
+              oosDateText: 'Hari ini',
+              reorderQty: 20,
+              needsReorder: true
             });
           }
         });
 
-        return predictions.sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, 5);
+        return predictions.sort((a, b) => a.daysRemaining - b.daysRemaining).slice(0, 8);
       }, [db.products, db.transactions]);
 
       // Audit Logs
@@ -3566,14 +3711,14 @@
                   pointStyle: 'circle',
                   boxWidth: 6,
                   boxHeight: 6,
-                  font: { family: 'Inter', size: 11, weight: 'bold' },
+                  font: { family: 'Plus Jakarta Sans', size: 11, weight: 'bold' },
                   color: '#4b5563'
                 } 
               },
               tooltip: {
                 backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                titleFont: { size: 12, weight: 'bold', family: 'Inter' },
-                bodyFont: { size: 11, family: 'Inter' },
+                titleFont: { size: 12, weight: 'bold', family: 'Plus Jakarta Sans' },
+                bodyFont: { size: 11, family: 'Plus Jakarta Sans' },
                 padding: 12,
                 cornerRadius: 10,
                 borderWidth: 1,
@@ -3591,13 +3736,13 @@
                 grid: { color: 'rgba(0, 0, 0, 0.03)', drawBorder: false },
                 ticks: {
                   callback: (value) => 'Rp ' + value.toLocaleString('id-ID'),
-                  font: { family: 'Inter', size: 10 },
+                  font: { family: 'Plus Jakarta Sans', size: 10 },
                   color: '#64748b'
                 }
               },
               x: {
                 grid: { display: false },
-                ticks: { font: { family: 'Inter', size: 10 }, color: '#64748b' }
+                ticks: { font: { family: 'Plus Jakarta Sans', size: 10 }, color: '#64748b' }
               }
             }
           }
@@ -3660,7 +3805,7 @@
                   angleLines: { color: 'rgba(0, 0, 0, 0.05)' },
                   grid: { color: 'rgba(0, 0, 0, 0.05)' },
                   pointLabels: {
-                    font: { family: 'Inter', size: 9, weight: 'bold' },
+                    font: { family: 'Plus Jakarta Sans', size: 9, weight: 'bold' },
                     color: '#64748b'
                   },
                   ticks: {
@@ -3716,7 +3861,7 @@
                     boxHeight: 8,
                     usePointStyle: true,
                     pointStyle: 'circle',
-                    font: { family: 'Inter', size: 10, weight: 'bold' },
+                    font: { family: 'Plus Jakarta Sans', size: 10, weight: 'bold' },
                     color: '#64748b'
                   }
                 },
@@ -3788,13 +3933,13 @@
                       if (val >= 1000) return 'Rp ' + (val / 1000).toFixed(0) + 'k';
                       return 'Rp ' + val;
                     },
-                    font: { family: 'Inter', size: 9 },
+                    font: { family: 'Plus Jakarta Sans', size: 9 },
                     color: '#94a3b8'
                   }
                 },
                 x: {
                   grid: { display: false },
-                  ticks: { font: { family: 'Inter', size: 9 }, color: '#94a3b8' }
+                  ticks: { font: { family: 'Plus Jakarta Sans', size: 9 }, color: '#94a3b8' }
                 }
               }
             }
@@ -4023,25 +4168,43 @@
                       <tr>
                         <th className="p-2 text-left">Nama Produk</th>
                         <th className="p-2 text-center">Stok</th>
-                        <th className="p-2 text-center">Laju/Hari</th>
-                        <th className="p-2 text-right">Sisa Hari</th>
+                        <th className="p-2 text-center">Est. Habis</th>
+                        <th className="p-2 text-right">Rekomendasi AI</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
                       {aiStockPredictions.map(pred => (
                         <tr key={pred.id} className="hover:bg-zinc-50/50">
-                          <td className="p-2 min-w-[120px]">
-                            <p className="font-semibold text-zinc-700 truncate">{pred.name}</p>
-                            <p className="text-[10px] text-zinc-400">SKU: {pred.sku}</p>
+                          <td className="p-2 min-w-[125px]">
+                            <div className="flex items-center gap-1">
+                              <p className="font-semibold text-zinc-700 truncate max-w-[100px]">{pred.name}</p>
+                              {pred.trend === 'up' && (
+                                <span className="inline-flex items-center text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1 rounded-sm" title="Permintaan Meningkat">
+                                  ↑
+                                </span>
+                              )}
+                              {pred.trend === 'down' && (
+                                <span className="inline-flex items-center text-[9px] font-bold text-rose-600 bg-rose-50 px-1 rounded-sm" title="Permintaan Menurun">
+                                  ↓
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[9px] text-zinc-400">SKU: {pred.sku}</p>
                           </td>
                           <td className="p-2 text-center font-bold text-zinc-800">{pred.stock} pcs</td>
-                          <td className="p-2 text-center text-zinc-600">{pred.dailySales} pcs</td>
-                          <td className="p-2 text-right">
-                            {pred.daysRemaining === 0 ? (
-                              <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100">Habis</span>
+                          <td className="p-2 text-center">
+                            <span className={`text-[10px] font-bold ${pred.daysRemaining <= 2 ? 'text-rose-600' : 'text-zinc-600'}`}>
+                              {pred.oosDateText} ({pred.daysRemaining} hari)
+                            </span>
+                          </td>
+                          <td className="p-2 text-right font-semibold">
+                            {pred.needsReorder ? (
+                              <span className="text-[9px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md">
+                                Pesan +{pred.reorderQty}
+                              </span>
                             ) : (
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${pred.daysRemaining <= 3 ? 'text-amber-600 bg-amber-50 border-amber-100' : 'text-purple-650 bg-purple-50 border-purple-100'}`}>
-                                {pred.daysRemaining} hari lagi
+                              <span className="text-[9px] font-bold text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded-md">
+                                Cek berkala
                               </span>
                             )}
                           </td>
@@ -5526,12 +5689,34 @@
       const app = useContext(AppContext);
       const { selectedMember, setSelectedMember, discount, setDiscount, roundingMode, setRoundingMode } = app;
       const [search, setSearch] = useState('');
+      const [debouncedSearch, setDebouncedSearch] = useState('');
       const [category, setCategory] = useState('All');
       const [visibleCount, setVisibleCount] = useState(32);
 
+      const searchInputRef = useRef(null);
+
+      useEffect(() => {
+        const handler = setTimeout(() => {
+          setDebouncedSearch(search);
+        }, 200);
+        return () => clearTimeout(handler);
+      }, [search]);
+
       useEffect(() => {
         setVisibleCount(32);
-      }, [search, category]);
+      }, [debouncedSearch, category]);
+
+      useEffect(() => {
+        if (searchInputRef.current) {
+          searchInputRef.current.focus();
+        }
+      }, []);
+
+      useEffect(() => {
+        if (!app.showSuccessModal && searchInputRef.current) {
+          searchInputRef.current.focus();
+        }
+      }, [app.showSuccessModal]);
 
       const [showDiscountModal, setShowDiscountModal] = useState(false);
       const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -5556,6 +5741,7 @@
       const [selectedSavedScanId, setSelectedSavedScanId] = useState('');
       const [debtNotes, setDebtNotes] = useState('');
       const [showHardwareModal, setShowHardwareModal] = useState(false);
+      const [activeShortcutKey, setActiveShortcutKey] = useState(null);
 
       // CRM Member states & functions
       const [showMemberModal, setShowMemberModal] = useState(null); // null, { mode: 'add' }, { mode: 'edit', member }
@@ -5579,37 +5765,61 @@
 
       useEffect(() => {
         const handleKeyDown = (e) => {
+          const keys = {
+            F1: 'F1',
+            F2: 'F2',
+            F3: 'F3',
+            F4: 'F4',
+            F9: 'F9',
+            F10: 'F10',
+            Escape: 'ESC'
+          };
+          if (keys[e.key]) {
+            setActiveShortcutKey(keys[e.key]);
+            setTimeout(() => setActiveShortcutKey(null), 400);
+          }
+
           if (e.key === 'F1') {
-            e.preventDefault();
-            setShowShortcutModal(true);
-          } else if (e.key === 'F2') {
-            e.preventDefault();
-            const searchInput = document.querySelector('input[placeholder*="Cari menu"]');
-            if (searchInput) searchInput.focus();
-          } else if (e.key === 'F4') {
-            e.preventDefault();
-            setShowDiscountModal(true);
-          } else if (e.key === 'F7') {
             e.preventDefault();
             if (app.cart.length > 0) {
               setShowPaymentModal(true);
             } else {
               app.addToast('Keranjang belanja kosong', 'info');
             }
-          } else if (e.key === 'F8') {
+          } else if (e.key === 'F2') {
             e.preventDefault();
             if (app.cart.length > 0) {
-              if (confirm('Bersihkan seluruh keranjang belanja?')) {
-                app.setCart([]);
-                app.addToast('Keranjang belanja dibersihkan', 'info');
-              }
+              app.setCustomConfirm({
+                title: 'Batalkan Transaksi',
+                message: 'Apakah Anda yakin ingin membatalkan transaksi ini dan mengosongkan seluruh isi keranjang belanja?',
+                onConfirm: () => {
+                  app.setCart([]);
+                  app.addToast('Transaksi dibatalkan & keranjang dikosongkan', 'info');
+                }
+              });
             } else {
               app.addToast('Keranjang belanja sudah kosong', 'info');
             }
+          } else if (e.key === 'F3') {
+            e.preventDefault();
+            const searchInput = document.querySelector('input[placeholder*="Cari menu"]');
+            if (searchInput) {
+              searchInput.focus();
+              searchInput.select();
+            }
+          } else if (e.key === 'F4') {
+            e.preventDefault();
+            setShowDiscountModal(true);
           } else if (e.key === 'F9') {
             e.preventDefault();
             const memberInput = document.querySelector('input[placeholder*="Cari pelanggan"]');
-            if (memberInput) memberInput.focus();
+            if (memberInput) {
+              memberInput.focus();
+              memberInput.select();
+            }
+          } else if (e.key === 'F10') {
+            e.preventDefault();
+            setShowShortcutModal(prev => !prev);
           } else if (e.key === 'Escape') {
             e.preventDefault();
             setShowPaymentModal(false);
@@ -5621,6 +5831,46 @@
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
       }, [app.cart]);
+
+      // Physical Barcode Scanner listener (captures rapid keyboard inputs from barcode scanner hardware)
+      useEffect(() => {
+        let buffer = '';
+        let lastKeyTime = Date.now();
+        
+        const handleBarcodeScannerInput = (e) => {
+          const target = e.target;
+          const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
+          const currentTime = Date.now();
+          const isFast = (currentTime - lastKeyTime) < 35; // Physical hardware scanner types characters extremely rapidly (<35ms)
+          lastKeyTime = currentTime;
+          
+          if (e.key === 'Enter') {
+            if (buffer.length > 3 && (isFast || !isInput)) {
+              e.preventDefault();
+              const barcode = buffer.trim();
+              const foundProduct = app.products.find(p => p.sku === barcode || p.id === barcode);
+              if (foundProduct) {
+                app.addToCart(foundProduct);
+                app.addToast(`Ditambahkan: ${foundProduct.name} via Barcode Scan`, 'success');
+              } else {
+                app.addToast(`Produk dengan SKU/Barcode "${barcode}" tidak ditemukan`, 'error');
+              }
+              buffer = '';
+            } else {
+              buffer = '';
+            }
+          } else if (e.key.length === 1) {
+            if (isFast || !isInput) {
+              buffer += e.key;
+            } else {
+              buffer = e.key;
+            }
+          }
+        };
+        
+        window.addEventListener('keydown', handleBarcodeScannerInput);
+        return () => window.removeEventListener('keydown', handleBarcodeScannerInput);
+      }, [app.products]);
 
       const handleSaveMember = (e) => {
         e.preventDefault();
@@ -5762,8 +6012,8 @@
       const products = useMemo(() => {
         if (category === 'AI_REC') {
           let list = aiRecommendedProducts;
-          if (search) {
-            const q = search.toLowerCase();
+          if (debouncedSearch) {
+            const q = debouncedSearch.toLowerCase();
             list = list.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
           }
           return list;
@@ -5773,12 +6023,12 @@
         if (category !== 'All') {
           list = list.filter(p => p.category === category);
         }
-        if (search) {
-          const q = search.toLowerCase();
+        if (debouncedSearch) {
+          const q = debouncedSearch.toLowerCase();
           list = list.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
         }
         return list;
-      }, [activeSortedProducts, category, search, aiRecommendedProducts]);
+      }, [activeSortedProducts, category, debouncedSearch, aiRecommendedProducts]);
 
       // GS1 Barcode Weight Parser helper
       const parseGS1Barcode = (barcode, prodList) => {
@@ -6089,6 +6339,7 @@
                   <Icon name="search" size={18} className="text-zinc-400" />
                 </div>
                 <input 
+                  ref={searchInputRef}
                   type="text" 
                   placeholder="Cari menu atau kode barang (F2)..." 
                   value={search}
@@ -6104,12 +6355,12 @@
                       const gs1 = parseGS1Barcode(query, dbProducts);
                       if (gs1) {
                         if (gs1.product.openPrice) {
-                          setSelectedOpenPriceProduct(gs1.product);
-                          setManualPriceInput('');
-                          setShowOpenPriceModal(true);
+                           setSelectedOpenPriceProduct(gs1.product);
+                           setManualPriceInput('');
+                           setShowOpenPriceModal(true);
                         } else {
-                          app.addToCartWithQty(gs1.product, gs1.weight);
-                          app.addToast(`Ditambahkan: ${gs1.product.name} (${gs1.weight} kg)`, 'success');
+                           app.addToCartWithQty(gs1.product, gs1.weight);
+                           app.addToast(`Ditambahkan: ${gs1.product.name} (${gs1.weight} kg)`, 'success');
                         }
                         setSearch('');
                         return;
@@ -6970,7 +7221,7 @@
           )}
           {showShortcutModal && (
             <div className="fixed inset-0 z-[70] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
-              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 animate-[slideUp_0.3s_ease-out] border border-zinc-200 text-left">
+              <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-[slideUp_0.3s_ease-out] border border-zinc-200 text-left">
                 <div className="flex justify-between items-center mb-6">
                   <div className="flex items-center gap-2.5">
                     <div className="p-2.5 bg-sky-50 text-sky-600 rounded-xl">
@@ -6986,34 +7237,34 @@
                   </button>
                 </div>
 
-                <div className="space-y-3.5">
-                  <div className="flex justify-between items-center py-2 border-b border-zinc-100">
-                    <span className="text-xs font-semibold text-zinc-700">Tampilkan Panduan Ini</span>
-                    <kbd className="px-2 py-1 bg-zinc-150 border border-zinc-300 rounded-lg text-[10px] font-bold font-mono shadow-sm">F1</kbd>
+                <div className="space-y-2">
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F1' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'F1' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Tampilkan Panduan Ini</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F1' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F1</kbd>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-zinc-100">
-                    <span className="text-xs font-semibold text-zinc-700">Fokus Pencarian Produk</span>
-                    <kbd className="px-2 py-1 bg-zinc-150 border border-zinc-300 rounded-lg text-[10px] font-bold font-mono shadow-sm">F2</kbd>
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F2' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'F2' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Fokus Pencarian Produk</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F2' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F2</kbd>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-zinc-100">
-                    <span className="text-xs font-semibold text-zinc-700">Tambah Diskon Transaksi</span>
-                    <kbd className="px-2 py-1 bg-zinc-150 border border-zinc-300 rounded-lg text-[10px] font-bold font-mono shadow-sm">F4</kbd>
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F4' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'F4' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Tambah Diskon Transaksi</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F4' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F4</kbd>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-zinc-100">
-                    <span className="text-xs font-semibold text-zinc-700">Bayar / Selesaikan Transaksi</span>
-                    <kbd className="px-2 py-1 bg-zinc-150 border border-zinc-300 rounded-lg text-[10px] font-bold font-mono shadow-sm">F7</kbd>
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F7' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'F7' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Bayar / Selesaikan Transaksi</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F7' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F7</kbd>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-zinc-100">
-                    <span className="text-xs font-semibold text-zinc-700">Bersihkan Keranjang Belanja</span>
-                    <kbd className="px-2 py-1 bg-rose-50 border border-rose-200 rounded-lg text-[10px] font-bold font-mono text-rose-600 shadow-sm">F8</kbd>
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F8' ? 'bg-rose-50 border border-rose-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'F8' ? 'text-rose-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Bersihkan Keranjang Belanja</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F8' ? 'bg-rose-500 text-white border-rose-600 scale-110' : 'bg-rose-50 border border-rose-200 text-rose-600'}`}>F8</kbd>
                   </div>
-                  <div className="flex justify-between items-center py-2 border-b border-zinc-100">
-                    <span className="text-xs font-semibold text-zinc-700">Fokus Pencarian Pelanggan (Member)</span>
-                    <kbd className="px-2 py-1 bg-zinc-150 border border-zinc-300 rounded-lg text-[10px] font-bold font-mono shadow-sm">F9</kbd>
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F9' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'F9' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Fokus Pencarian Pelanggan (Member)</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F9' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F9</kbd>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-xs font-semibold text-zinc-700">Tutup / Batalkan Semua Modal</span>
-                    <kbd className="px-2 py-1 bg-zinc-150 border border-zinc-300 rounded-lg text-[10px] font-bold font-mono shadow-sm">ESC</kbd>
+                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'ESC' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent'}`}>
+                    <span className={`text-xs ${activeShortcutKey === 'ESC' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Tutup / Batalkan Semua Modal</span>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'ESC' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>ESC</kbd>
                   </div>
                 </div>
 
@@ -8281,6 +8532,7 @@
       const [editTx, setEditTx] = useState(null);
       const chartRef = useRef(null);
       const chartInstance = useRef(null);
+      const [txSearch, setTxSearch] = useState('');
 
       // Admin verification for cashier role
       const [showAdminAuthModal, setShowAdminAuthModal] = useState(false);
@@ -8410,8 +8662,18 @@
         } else if (filter === 'year') {
           txs = txs.filter(t => new Date(t.date).getFullYear() === now.getFullYear());
         }
+
+        if (txSearch.trim() !== '') {
+          const q = txSearch.toLowerCase().trim();
+          txs = txs.filter(t => 
+            (t.id || '').toLowerCase().includes(q) || 
+            (t.cashier || '').toLowerCase().includes(q) ||
+            (t.memberName || '').toLowerCase().includes(q)
+          );
+        }
+
         return txs;
-      }, [allTx, filter]);
+      }, [allTx, filter, txSearch]);
 
       const { chartLabels, chartDataSales, chartDataProfit } = useMemo(() => {
         const daily = {};
@@ -8742,14 +9004,14 @@
                   boxHeight: 6,
                   usePointStyle: true,
                   pointStyle: 'circle',
-                  font: { family: 'Inter', size: 10, weight: 'bold' },
+                  font: { family: 'Plus Jakarta Sans', size: 10, weight: 'bold' },
                   color: '#64748b'
                 }
               },
               tooltip: {
                 backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                titleFont: { size: 12, weight: 'bold', family: 'Inter' },
-                bodyFont: { size: 11, family: 'Inter' },
+                titleFont: { size: 12, weight: 'bold', family: 'Plus Jakarta Sans' },
+                bodyFont: { size: 11, family: 'Plus Jakarta Sans' },
                 padding: 12,
                 cornerRadius: 10,
                 displayColors: true,
@@ -8775,13 +9037,13 @@
                     if (value >= 1000) return 'Rp ' + (value / 1000).toFixed(0) + 'k';
                     return 'Rp ' + value;
                   },
-                  font: { family: 'Inter', size: 9 },
+                  font: { family: 'Plus Jakarta Sans', size: 9 },
                   color: '#94a3b8'
                 }
               },
               x: {
                 grid: { display: false },
-                ticks: { font: { family: 'Inter', size: 9 }, color: '#94a3b8' }
+                ticks: { font: { family: 'Plus Jakarta Sans', size: 9 }, color: '#94a3b8' }
               }
             }
           }
@@ -8856,8 +9118,20 @@
           </div>
           
           <div className="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden mb-6">
-            <div className="px-6 py-5 border-b border-zinc-100 bg-zinc-50/50 flex justify-between items-center">
+            <div className="px-6 py-4 border-b border-zinc-100 bg-zinc-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <h4 className="font-bold text-zinc-800">Riwayat Transaksi Terbaru</h4>
+              <div className="relative w-full sm:w-72">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Icon name="search" size={14} className="text-zinc-400" />
+                </div>
+                <input 
+                  type="text" 
+                  value={txSearch} 
+                  onChange={e => setTxSearch(e.target.value)} 
+                  placeholder="Cari No. Nota, kasir, atau pelanggan..." 
+                  className="w-full pl-9 pr-4 py-2 bg-white border border-zinc-250 rounded-xl text-xs outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-semibold text-zinc-700 shadow-sm transition" 
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px]">
@@ -8900,24 +9174,33 @@
                       </td>
                       <td className="px-6 py-4 text-right font-bold text-zinc-900 text-sm vertical-middle">Rp {t.total?.toLocaleString('id-ID')}</td>
                       <td className="px-6 py-4 vertical-middle">
-                        {['admin', 'owner'].includes(app.user?.role) && (
-                          <div className="flex justify-end gap-1">
-                            <button 
-                              onClick={() => handleEditClick(t)} 
-                              className="p-1.5 text-zinc-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition" 
-                              title="Edit Transaksi"
-                            >
-                              <Icon name="edit" size={14} />
-                            </button>
-                            <button 
-                              onClick={() => handleDeleteClick(t)} 
-                              className="p-1.5 text-zinc-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" 
-                              title="Hapus Transaksi"
-                            >
-                              <Icon name="trash-2" size={14} />
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex justify-end gap-1">
+                          <button 
+                            onClick={() => printTransactionReceipt(t)} 
+                            className="p-1.5 text-zinc-500 hover:text-indigo-650 hover:bg-indigo-50 rounded-lg transition" 
+                            title="Cetak Ulang Struk"
+                          >
+                            <Icon name="printer" size={14} />
+                          </button>
+                          {['admin', 'owner', 'manager', 'keuangan'].includes(app.user?.role) && (
+                            <>
+                              <button 
+                                onClick={() => handleEditClick(t)} 
+                                className="p-1.5 text-zinc-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition" 
+                                title="Edit Transaksi"
+                              >
+                                <Icon name="edit" size={14} />
+                              </button>
+                              <button 
+                                onClick={() => handleDeleteClick(t)} 
+                                className="p-1.5 text-zinc-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" 
+                                title="Hapus Transaksi"
+                              >
+                                <Icon name="trash-2" size={14} />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -9261,6 +9544,279 @@
               </div>
             </form>
           </div>
+      );
+    }
+
+    // ==================== AI CHATBOT SYSTEM ====================
+    function AIChatbot({ appState }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const [messages, setMessages] = useState([
+        { id: 1, sender: 'bot', text: 'Halo! Saya AI Smile POS Assistant. Ada yang bisa saya bantu hari ini seputar penggunaan sistem atau kendala operasional toko?', timestamp: new Date() }
+      ]);
+      const [inputValue, setInputValue] = useState('');
+      const [isTyping, setIsTyping] = useState(false);
+      const chatEndRef = useRef(null);
+
+      useEffect(() => {
+        if (chatEndRef.current) {
+          chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, [messages, isTyping]);
+
+      const quickQuestions = [
+        "Cara masuk Mode Panik?",
+        "Bagaimana koneksi printer?",
+        "Apa itu Buka/Tutup Shift?",
+        "Solusi stok menipis?"
+      ];
+
+      const getAIResponse = (query) => {
+        const text = query.toLowerCase().trim();
+        
+        // Out of scope check
+        const posKeywords = [
+          'pos', 'smile', 'kasir', 'printer', 'scanner', 'struk', 'panik', 'panic', 'shift', 'stok',
+          'produk', 'laporan', 'login', 'owner', 'admin', 'dapur', 'password', 'bypass', 'jam',
+          'operasional', 'transaksi', 'bayar', 'qris', 'tunai', 'grosir', 'member', 'pelanggan',
+          'akun', 'delete', 'sync', 'gudang', 'selisih', 'saldo', 'pengadaan', 'beli', 'sistem',
+          'error', 'kamera', 'webcam', 'device', 'session', 'log', 'audit', 'keuangan', 'bantuan',
+          'fitur', 'panduan', 'shortcut', 'cara', 'bagaimana', 'masalah', 'kendala', 'omset',
+          'penjualan', 'untung', 'laba', 'siapa saya', 'perintah', 'bantuan', 'kunci', 'keranjang',
+          'singkron', 'sinkron'
+        ];
+        
+        const isPosRelated = posKeywords.some(keyword => text.includes(keyword));
+        
+        if (!isPosRelated && text.length > 5) {
+          return "Maaf, sebagai AI Asisten Smile POS, saya didesain khusus untuk membantu menjawab seputar sistem Smile POS, manajemen toko, dan operasional bisnis ini. Silakan tanyakan hal-hal yang berkaitan dengan fitur atau kendala Smile POS.";
+        }
+
+        const db = getDB();
+
+        // 1. ACTION COMMANDS
+        if (text.includes('mode panik') || text.includes('darurat')) {
+          setTimeout(() => { if (appState.setIsPanicMode) appState.setIsPanicMode(true); }, 50);
+          return "Siaga! Saya telah mengaktifkan Mode Panik (Kalkulator Darurat). Layar disamarkan secara instan. Ketik 911 lalu tekan = di kalkulator untuk kembali.";
+        }
+        if (text.includes('tutup shift')) {
+          setTimeout(() => { if (appState.setShowTutupShiftModal) appState.setShowTutupShiftModal(true); }, 50);
+          return "Baik, jendela audit & penutupan shift telah dibuka.";
+        }
+        if (text.includes('sinkron database') || text.includes('sync database') || text.includes('sinkronisasi') || text.includes('singkron')) {
+          setTimeout(() => { if (appState.setShowSyncModal) appState.setShowSyncModal(true); }, 50);
+          return "Siap! Jendela sinkronisasi cloud database Supabase telah dibuka.";
+        }
+        if (text.includes('kosongkan keranjang') || text.includes('bersihkan keranjang')) {
+          setTimeout(() => { if (appState.clearCart) appState.clearCart(); }, 50);
+          return "Keranjang transaksi belanja kasir Anda telah dikosongkan.";
+        }
+        if (text.includes('kunci layar') || text.includes('lock screen')) {
+          setTimeout(() => { if (appState.lockScreen) appState.lockScreen(); }, 50);
+          return "Layar POS berhasil dikunci untuk mengamankan sesi kerja Anda.";
+        }
+        if (text.includes('buka laporan')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('reports'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Laporan & Analitik.";
+        }
+        if (text.includes('buka produk')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('products'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Manajemen Produk.";
+        }
+        if (text.includes('buka kasir')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('pos'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Kasir POS.";
+        }
+        if (text.includes('buka pembelian') || text.includes('buka pengadaan')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('purchases'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Pengadaan Barang (Pembelian).";
+        }
+        if (text.includes('buka user') || text.includes('buka akun')) {
+          setTimeout(() => { if (appState.setPage) appState.setPage('users'); }, 50);
+          return "Navigasi Berhasil! Anda dialihkan ke halaman Manajemen Akun Pengguna.";
+        }
+
+        // 2. LIVE QUERY RESPONSES
+        if (text.includes('omset') || text.includes('penjualan hari ini') || text.includes('untung') || text.includes('laba')) {
+          const todayStr = new Date().toLocaleDateString('en-CA');
+          const todayTx = (db.transactions || []).filter(t => {
+            const d = new Date(t.date || t.timestamp);
+            return d.toLocaleDateString('en-CA') === todayStr;
+          });
+          const rev = todayTx.reduce((sum, t) => sum + (t.total || 0), 0);
+          const prf = todayTx.reduce((sum, t) => sum + (t.profit || 0), 0);
+          return `Laporan Penjualan Hari Ini:\n- Omset kotor: Rp ${rev.toLocaleString('id-ID')}\n- Estimasi Laba Bersih: Rp ${prf.toLocaleString('id-ID')}\n- Total Transaksi: ${todayTx.length} kali.\n\nData ini diambil langsung dari database lokal Anda saat ini.`;
+        }
+
+        if (text.includes('stok menipis') || text.includes('barang habis') || text.includes('stok kritis')) {
+          const lowStock = (db.products || []).filter(p => p.active !== false && (p.stock || 0) <= (p.minStock || 5));
+          if (lowStock.length === 0) {
+            return "Kabar baik! Semua produk terdeteksi memiliki stok yang aman dan melimpah di atas batas minimum.";
+          }
+          const list = lowStock.slice(0, 5).map(p => `- ${p.name} (Stok: ${p.stock} Pcs, Min: ${p.minStock || 5})`).join('\n');
+          return `Peringatan Stok Menipis!\nAda ${lowStock.length} produk di bawah batas aman. Berikut 5 teratas:\n${list}\n\nSegera hubungi supplier atau buat daftar pengadaan di halaman Pembelian.`;
+        }
+
+        if (text.includes('siapa saya') || text.includes('akun saya') || text.includes('role saya')) {
+          const name = appState.user?.name || 'Kasir';
+          const role = appState.user?.role || 'Staff';
+          const email = appState.user?.email || '';
+          return `Informasi Sesi Aktif:\n- Nama Pengguna: ${name}\n- Hak Akses (Role): ${role}\n- Email Akun: ${email || 'tidak diset'}`;
+        }
+
+        if (text.includes('shift') || text.includes('saldo kas')) {
+          if (appState.activeShift) {
+            return `Informasi Shift Aktif:\n- Kasir: ${appState.activeShift.cashierName}\n- Waktu Buka: ${new Date(appState.activeShift.startTime).toLocaleTimeString('id-ID')}\n- Kas Awal: Rp ${appState.activeShift.startBalance.toLocaleString('id-ID')}\n- Status: Berjalan`;
+          }
+          return "Saat ini belum ada shift kasir yang sedang berjalan. Silakan buka shift baru di halaman POS Kasir terlebih dahulu.";
+        }
+
+        if (text.includes('perintah') || text.includes('apa yang bisa kamu lakukan') || text.includes('fitur chatbot')) {
+          return "Saya adalah asisten AI interaktif Smile POS. Saya dapat memproses obrolan Anda dan melakukan aksi langsung di layar Anda!\n\nCoba ketik perintah berikut:\n- **'buka laporan'** - Navigasi ke analitik\n- **'kunci layar'** - Mengunci sesi Smile POS\n- **'masuk mode panik'** - Penyamaran darurat kalkulator\n- **'tutup shift'** - Buka penutupan kas\n- **'kosongkan keranjang'** - Bersihkan keranjang kasir\n- **'omset hari ini'** - Cek total laba saat ini\n- **'stok menipis'** - Cek peringatan stok barang";
+        }
+
+        // Mode Panik / Panic Mode Info
+        if (text.includes('panik') || text.includes('panic') || text.includes('ctrl+shift+p') || text.includes('logo')) {
+          return "Mode Panik (Panic Mode) adalah fitur keamanan instan. Anda dapat mengaktifkannya dengan menekan tombol kombinasi 'Ctrl + Shift + P' atau mengklik logo SMILE POS sebanyak 2 kali di header secara cepat. Layar akan langsung disamarkan. Untuk keluar dari Mode Panik, ketik kode '911' lalu tekan tombol '=' (sama dengan) pada keyboard.";
+        }
+
+        // Printer Connection
+        if (text.includes('printer') || text.includes('cetak') || text.includes('struk') || text.includes('thermal')) {
+          return "Untuk menghubungkan printer struk:\n1. Klik ikon Pengaturan Hardware (ikon printer) di bar navigasi kanan atas.\n2. Pilih jenis koneksi: Bluetooth, USB, atau LAN/Wi-Fi.\n3. Nyalakan printer, lalu klik 'Cari Perangkat' atau 'Hubungkan'.\n4. Lakukan 'Test Print' untuk memverifikasi. Jika bermasalah, pastikan peramban mendapat izin akses perangkat.";
+        }
+
+        // Barcode Scanner
+        if (text.includes('scanner') || text.includes('barcode') || text.includes('scan')) {
+          return "Smile POS mendukung 2 jenis scanner:\n1. Kamera HP/Webcam: Digunakan langsung dengan menekan tombol Scan di kolom pencarian atau saat pembayaran.\n2. Scanner Fisik (USB/Bluetooth): Scanner Anda bertindak sebagai keyboard input. Cukup arahkan kursor ke kolom pencarian produk lalu scan barcode produk. Sistem juga menangkap scan barcode secara global jika dideteksi ketikan cepat (<35ms).";
+        }
+
+        // User role / Access levels
+        if (text.includes('akun') || text.includes('role') || text.includes('owner') || text.includes('admin') || text.includes('kasir') || text.includes('dapur')) {
+          return "Sistem Smile POS mendukung pembagian hak akses (role):\n- Owner (Pemilik): Memiliki akses penuh ke dashboard, analitik, bypass, dan persetujuan keamanan.\n- Admin (Gudang/Operasional): Mengelola database produk, stok, akun pengguna, dan pengadaan barang.\n- Kasir: Fokus pada halaman POS penjualan dan manajemen shift.\n- Dapur: Menampilkan antrean pesanan makanan/minuman yang siap dimasak.";
+        }
+
+        // General greeting / thanks
+        if (text.includes('halo') || text.includes('hi') || text.includes('selamat') || text.includes('pagi') || text.includes('siang') || text.includes('malam')) {
+          return "Halo! Ada yang bisa saya bantu seputar sistem Smile POS Anda? Silakan tanyakan mengenai pengaturan printer, barcode scanner, manajemen shift, stock barang, atau kendala transaksi.";
+        }
+
+        if (text.includes('terima kasih') || text.includes('thanks') || text.includes('makasih') || text.includes('oke') || text.includes('ok')) {
+          return "Sama-sama! Senang bisa membantu Anda. Jika ada kendala lain dalam operasional Smile POS, silakan tanyakan kembali.";
+        }
+
+        return "Saya memahami pertanyaan Anda terkait sistem Smile POS. Untuk bantuan lebih spesifik, pastikan Anda menanyakan tentang cara koneksi printer, scan barcode, tutup/buka shift kasir, manajemen produk stok, login 2FA Owner, atau sistem monitoring keamanan.";
+      };
+
+      const handleSend = (text) => {
+        if (!text.trim()) return;
+        
+        const userMsg = { id: Date.now(), sender: 'user', text, timestamp: new Date() };
+        setMessages(prev => [...prev, userMsg]);
+        setInputValue('');
+        setIsTyping(true);
+
+        setTimeout(() => {
+          const replyText = getAIResponse(text);
+          const botMsg = { id: Date.now() + 1, sender: 'bot', text: replyText, timestamp: new Date() };
+          setIsTyping(false);
+          setMessages(prev => [...prev, botMsg]);
+        }, 1000);
+      };
+
+      return (
+        <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end">
+          {isOpen && (
+            <div className="mb-4 w-[360px] h-[500px] bg-white rounded-[32px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] border border-zinc-150 overflow-hidden flex flex-col animate-[slideUp_0.3s_ease-out] text-left font-sans">
+              <div className="px-6 py-4 bg-sky-600 text-white flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-bold text-base border border-white/20 relative">
+                    🤖
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-sky-600 rounded-full"></span>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold tracking-wide">Smile POS Assistant</h4>
+                    <p className="text-[10px] text-sky-100 font-medium">Asisten AI • Online</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsOpen(false)} className="p-1.5 hover:bg-white/10 rounded-full transition text-white/90 hover:text-white">
+                  <Icon name="x" size={18} />
+                </button>
+              </div>
+
+              <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-zinc-50/50 custom-scroll">
+                {messages.map(msg => (
+                  <div key={msg.id} className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                    <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-sky-600 text-white rounded-br-none shadow-sm'
+                        : 'bg-white text-zinc-800 border border-zinc-200/80 rounded-bl-none shadow-2xs whitespace-pre-line'
+                    }`}>
+                      {msg.text}
+                    </div>
+                    <span className="text-[9px] text-zinc-400 font-medium mt-1 px-1">
+                      {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                ))}
+
+                {isTyping && (
+                  <div className="flex flex-col items-start">
+                    <div className="px-4 py-3 bg-white text-zinc-500 border border-zinc-200/80 rounded-2xl rounded-bl-none shadow-2xs flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce"></span>
+                      <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                      <span className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {messages.length === 1 && !isTyping && (
+                <div className="px-5 py-2.5 bg-zinc-50 border-t border-zinc-100 flex flex-wrap gap-1.5">
+                  {quickQuestions.map((q, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleSend(q)}
+                      className="px-2.5 py-1 bg-white hover:bg-sky-50 hover:text-sky-600 border border-zinc-200 rounded-lg text-[10px] font-bold text-zinc-600 transition shadow-3xs"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleSend(inputValue); }}
+                className="p-3 bg-white border-t border-zinc-100 flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={e => setInputValue(e.target.value)}
+                  placeholder="Tulis pesan Anda..."
+                  className="flex-1 px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-800 outline-none focus:bg-white focus:border-sky-500 transition shadow-2xs"
+                />
+                <button
+                  type="submit"
+                  disabled={!inputValue.trim() || isTyping}
+                  className="p-2.5 bg-sky-600 hover:bg-sky-700 disabled:bg-zinc-200 text-white rounded-xl transition shadow-md flex items-center justify-center"
+                >
+                  <Icon name="send" size={16} />
+                </button>
+              </form>
+            </div>
+          )}
+
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="w-14 h-14 bg-sky-655 text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 relative group border-2 border-white"
+          >
+            {isOpen ? <Icon name="x" size={24} /> : <Icon name="message-circle" size={24} className="animate-pulse" />}
+            {!isOpen && (
+              <span className="absolute right-16 px-3 py-1.5 bg-zinc-950 text-white text-[10px] font-bold rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none whitespace-nowrap">
+                Tanya AI Asisten
+              </span>
+            )}
+          </button>
         </div>
       );
     }
@@ -18171,6 +18727,121 @@
       );
     }
 
+    // ==================== GLOBAL PRINT TRANSAKSI HELPER ====================
+    const printTransactionReceipt = (transaction) => {
+      const printWindow = window.open('', '_blank', 'width=350,height=600');
+      if (!printWindow) {
+        alert('Gagal membuka jendela cetak. Mohon aktifkan izin pop-up di browser Anda.');
+        return;
+      }
+      
+      let itemsHtml = '';
+      transaction.items.forEach(item => {
+        itemsHtml += '  <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">' +
+                     '    <span style="flex: 1; text-align: left; padding-right: 4px;">' + item.name + ' (' + item.qty + 'x)</span>' +
+                     '    <span style="text-align: right; font-weight: bold;">Rp ' + (item.qty * item.effectivePrice).toLocaleString('id-ID') + '</span>' +
+                     '  </div>';
+      });
+
+      let memberHtml = '';
+      if (transaction.memberName) {
+        memberHtml = '<div style="margin-bottom: 4px;">Pelanggan: ' + transaction.memberName + '</div>';
+      }
+
+      let taxHtml = '';
+      if (transaction.tax > 0) {
+        taxHtml = '  <div style="display: flex; justify-content: space-between;">' +
+                  '    <span>PPN (10%):</span>' +
+                  '    <span>Rp ' + transaction.tax.toLocaleString('id-ID') + '</span>' +
+                  '  </div>';
+      }
+
+      let discountHtml = '';
+      if (transaction.discount > 0) {
+        discountHtml = '  <div style="display: flex; justify-content: space-between;">' +
+                       '    <span>Diskon:</span>' +
+                       '    <span>-Rp ' + transaction.discount.toLocaleString('id-ID') + '</span>' +
+                       '  </div>';
+      }
+
+      const dateStr = new Date(transaction.date || transaction.timestamp).toLocaleString('id-ID');
+
+      printWindow.document.write(
+        '<html>' +
+        '<head>' +
+        '  <title>Cetak Nota - Smile POS</title>' +
+        '  <style>' +
+        '    @page { size: auto; margin: 0mm; }' +
+        '    body {' +
+        '      font-family: \'Courier New\', Courier, monospace;' +
+        '      font-size: 11px;' +
+        '      line-height: 1.4;' +
+        '      width: 58mm;' +
+        '      margin: 0;' +
+        '      padding: 8px;' +
+        '      box-sizing: border-box;' +
+        '      color: #000;' +
+        '      background: #fff;' +
+        '    }' +
+        '    .text-center { text-align: center; }' +
+        '    .text-right { text-align: right; }' +
+        '    .divider { border-top: 1px dashed #000; margin: 6px 0; }' +
+        '    .bold { font-weight: bold; }' +
+        '    .title { font-size: 13px; font-weight: bold; margin-bottom: 2px; }' +
+        '  </style>' +
+        '</head>' +
+        '<body>' +
+        '  <div class="text-center title">SMILE POS</div>' +
+        '  <div class="text-center" style="font-size: 9px; margin-bottom: 6px; letter-spacing: 1px;">SOLUSI KASIR PINTAR</div>' +
+        '  <div style="font-size: 9px; margin-bottom: 4px;">' +
+        '    <div>No. Nota: ' + transaction.id + '</div>' +
+        '    <div>Tanggal : ' + dateStr + '</div>' +
+        '    <div>Kasir   : ' + transaction.cashier + '</div>' +
+        '    ' + memberHtml +
+        '  </div>' +
+        '  <div class="divider"></div>' +
+        '  <div style="font-size: 10px;">' +
+        '    ' + itemsHtml +
+        '  </div>' +
+        '  <div class="divider"></div>' +
+        '  <div style="font-size: 10px;">' +
+        '    <div style="display: flex; justify-content: space-between;">' +
+        '      <span>Subtotal:</span>' +
+        '      <span>Rp ' + transaction.subtotal.toLocaleString('id-ID') + '</span>' +
+        '    </div>' +
+        '    ' + taxHtml +
+        '    ' + discountHtml +
+        '    <div style="display: flex; justify-content: space-between; margin-top: 3px;" class="bold">' +
+        '      <span>TOTAL:</span>' +
+        '      <span>Rp ' + transaction.total.toLocaleString('id-ID') + '</span>' +
+        '    </div>' +
+        '    <div class="divider"></div>' +
+        '    <div style="display: flex; justify-content: space-between;">' +
+        '      <span>Bayar (' + transaction.method.toUpperCase() + '):</span>' +
+        '      <span>Rp ' + transaction.payment.toLocaleString('id-ID') + '</span>' +
+        '    </div>' +
+        '    <div style="display: flex; justify-content: space-between;">' +
+        '      <span>Kembali:</span>' +
+        '      <span>Rp ' + transaction.change.toLocaleString('id-ID') + '</span>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="divider"></div>' +
+        '  <div class="text-center" style="font-size: 9px; margin-top: 8px;">' +
+        '    Terima kasih telah berbelanja!<br>Smile POS - Solusi Kasir Pintar' +
+        '  </div>' +
+        '  <script>' +
+        '    window.onload = function() {' +
+        '      window.focus();' +
+        '      window.print();' +
+        '      setTimeout(function() { window.close(); }, 500);' +
+        '    };' +
+        '  <\/script>' +
+        '</body>' +
+        '</html>'
+      );
+      printWindow.document.close();
+    };
+
     // ==================== MAIN APP ====================
     // ==================== TRANSACTION SUCCESS MODAL ====================
     function TransactionSuccessModal({ transaction, onClose }) {
@@ -18223,117 +18894,7 @@
       };
       
       const printReceipt = () => {
-        const printWindow = window.open('', '_blank', 'width=350,height=600');
-        if (!printWindow) {
-          alert('Gagal membuka jendela cetak. Mohon aktifkan izin pop-up di browser Anda.');
-          return;
-        }
-        
-        let itemsHtml = '';
-        transaction.items.forEach(item => {
-          itemsHtml += '  <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">' +
-                       '    <span style="flex: 1; text-align: left; padding-right: 4px;">' + item.name + ' (' + item.qty + 'x)</span>' +
-                       '    <span style="text-align: right; font-weight: bold;">Rp ' + (item.qty * item.effectivePrice).toLocaleString('id-ID') + '</span>' +
-                       '  </div>';
-        });
-
-        let memberHtml = '';
-        if (transaction.memberName) {
-          memberHtml = '<div style="margin-bottom: 4px;">Pelanggan: ' + transaction.memberName + '</div>';
-        }
-
-        let taxHtml = '';
-        if (transaction.tax > 0) {
-          taxHtml = '  <div style="display: flex; justify-content: space-between;">' +
-                    '    <span>PPN (10%):</span>' +
-                    '    <span>Rp ' + transaction.tax.toLocaleString('id-ID') + '</span>' +
-                    '  </div>';
-        }
-
-        let discountHtml = '';
-        if (transaction.discount > 0) {
-          discountHtml = '  <div style="display: flex; justify-content: space-between;">' +
-                         '    <span>Diskon:</span>' +
-                         '    <span>-Rp ' + transaction.discount.toLocaleString('id-ID') + '</span>' +
-                         '  </div>';
-        }
-
-        const dateStr = new Date(transaction.date).toLocaleString('id-ID');
-
-        printWindow.document.write(
-          '<html>' +
-          '<head>' +
-          '  <title>Cetak Nota - Smile POS</title>' +
-          '  <style>' +
-          '    @page { size: auto; margin: 0mm; }' +
-          '    body {' +
-          '      font-family: \'Courier New\', Courier, monospace;' +
-          '      font-size: 11px;' +
-          '      line-height: 1.4;' +
-          '      width: 58mm;' +
-          '      margin: 0;' +
-          '      padding: 8px;' +
-          '      box-sizing: border-box;' +
-          '      color: #000;' +
-          '      background: #fff;' +
-          '    }' +
-          '    .text-center { text-align: center; }' +
-          '    .text-right { text-align: right; }' +
-          '    .divider { border-top: 1px dashed #000; margin: 6px 0; }' +
-          '    .bold { font-weight: bold; }' +
-          '    .title { font-size: 13px; font-weight: bold; margin-bottom: 2px; }' +
-          '  </style>' +
-          '</head>' +
-          '<body>' +
-          '  <div class="text-center title">SMILE POS</div>' +
-          '  <div class="text-center" style="font-size: 9px; margin-bottom: 6px; letter-spacing: 1px;">SOLUSI KASIR PINTAR</div>' +
-          '  <div style="font-size: 9px; margin-bottom: 4px;">' +
-          '    <div>No. Nota: ' + transaction.id + '</div>' +
-          '    <div>Tanggal : ' + dateStr + '</div>' +
-          '    <div>Kasir   : ' + transaction.cashier + '</div>' +
-          '    ' + memberHtml +
-          '  </div>' +
-          '  <div class="divider"></div>' +
-          '  <div style="font-size: 10px;">' +
-          '    ' + itemsHtml +
-          '  </div>' +
-          '  <div class="divider"></div>' +
-          '  <div style="font-size: 10px;">' +
-          '    <div style="display: flex; justify-content: space-between;">' +
-          '      <span>Subtotal:</span>' +
-          '      <span>Rp ' + transaction.subtotal.toLocaleString('id-ID') + '</span>' +
-          '    </div>' +
-          '    ' + taxHtml +
-          '    ' + discountHtml +
-          '    <div style="display: flex; justify-content: space-between; margin-top: 3px;" class="bold">' +
-          '      <span>TOTAL:</span>' +
-          '      <span>Rp ' + transaction.total.toLocaleString('id-ID') + '</span>' +
-          '    </div>' +
-          '    <div class="divider"></div>' +
-          '    <div style="display: flex; justify-content: space-between;">' +
-          '      <span>Bayar (' + transaction.method.toUpperCase() + '):</span>' +
-          '      <span>Rp ' + transaction.payment.toLocaleString('id-ID') + '</span>' +
-          '    </div>' +
-          '    <div style="display: flex; justify-content: space-between;">' +
-          '      <span>Kembali:</span>' +
-          '      <span>Rp ' + transaction.change.toLocaleString('id-ID') + '</span>' +
-          '    </div>' +
-          '  </div>' +
-          '  <div class="divider"></div>' +
-          '  <div class="text-center" style="font-size: 9px; margin-top: 8px;">' +
-          '    Terima kasih telah berbelanja!<br>Smile POS - Solusi Kasir Pintar' +
-          '  </div>' +
-          '  <script>' +
-          '    window.onload = function() {' +
-          '      window.focus();' +
-          '      window.print();' +
-          '      setTimeout(function() { window.close(); }, 500);' +
-          '    };' +
-          '  <\/script>' +
-          '</body>' +
-          '</html>'
-        );
-        printWindow.document.close();
+        printTransactionReceipt(transaction);
       };
 
       return (
@@ -18658,6 +19219,9 @@
 
           {appState.customAlert && (
             <CustomAlertModal customAlert={appState.customAlert} onClose={() => appState.setCustomAlert(null)} />
+          )}
+          {appState.user && (
+            <AIChatbot appState={appState} />
           )}
         </AppContext.Provider>
       );
