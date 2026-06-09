@@ -2185,7 +2185,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[slideUp_0.3s_ease-out] border border-zinc-200">
             <div className="px-6 py-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h3 className="text-xl font-bold text-zinc-800">Sinkronisasi Cloud</h3>
@@ -7043,8 +7043,8 @@
                     
                     <div className="bg-zinc-50 border border-zinc-150 rounded-2xl p-4 text-[10px] text-zinc-500 space-y-1">
                       <p className="font-bold">Potongan BPJS Otomatis:</p>
-                      <p>â€¢ BPJS Kesehatan: 1% Gaji Pokok</p>
-                      <p>â€¢ BPJS Ketenagakerjaan: 2% Gaji Pokok</p>
+                      <p>• BPJS Kesehatan: 1% Gaji Pokok</p>
+                      <p>• BPJS Ketenagakerjaan: 2% Gaji Pokok</p>
                     </div>
 
                     <button onClick={handleCalculatePayroll} className="w-full py-2.5 bg-sky-600 text-white rounded-xl font-bold text-xs hover:bg-sky-700 transition shadow-sm">Kalkulasi Gaji</button>
@@ -8339,7 +8339,7 @@
               </div>
             )}
             {editingGoodsReceipt && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
                 <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out]">
                   <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
                     <h3 className="font-bold text-zinc-800 text-base">Edit Log Penerimaan Barang</h3>
@@ -8660,13 +8660,13 @@
                 <span className="px-2.5 py-0.5 rounded-lg bg-sky-500 text-white font-bold text-[10px] uppercase">
                   Workspace
                 </span>
-                <span className="text-xs text-zinc-400">â€¢ Logged as {app.user?.roleLabel || 'Karyawan'}</span>
+                <span className="text-xs text-zinc-400">• Logged as {app.user?.roleLabel || 'Karyawan'}</span>
               </div>
               <h2 className="text-xl font-bold mt-1.5">{app.user?.roleLabel || 'Workspace Karyawan'}</h2>
               <p className="text-xs text-zinc-400 mt-1">Akses eksklusif pengelolaan data internal Smile POS divisi administrasi.</p>
             </div>
             
-            <div className="flex items-center gap-3 bg-zinc-700/40 p-3 rounded-2xl border border-zinc-650 backdrop-blur-sm">
+            <div className="flex items-center gap-3 bg-zinc-700/40 p-3 rounded-2xl border border-zinc-650 backdrop-blur-md">
               <div className="w-10 h-10 bg-sky-600 text-white font-bold rounded-xl flex items-center justify-center text-sm shadow-inner uppercase">
                 {app.user?.name?.substring(0,2)}
               </div>
@@ -9182,6 +9182,51 @@
 
         const db = getDB();
 
+        // Check if the query is a question/information request rather than an execution command
+        const isQuestion = text.includes('?') || text.includes('cara') || text.includes('bagaimana') || text.includes('apa itu') || text.includes('maksud') || text.includes('tujuan') || text.includes('jelaskan') || text.includes('tutorial') || text.includes('help') || text.includes('bantuan');
+
+        if (isQuestion) {
+          if (text.includes('panik') || text.includes('panic') || text.includes('darurat') || text.includes('kalkulator')) {
+            return "Mode Panik (Kalkulator Darurat) berfungsi untuk menyamarkan layar kasir Anda secara instan demi keamanan.\n\n- **Cara Masuk**: Tekan tombol **Ctrl + Shift + P** atau klik logo **Smile POS** sebanyak 2 kali di header secara cepat.\n- **Cara Keluar**: Ketik angka **911** lalu tekan tombol **=** pada kalkulator darurat untuk kembali.\n\n*Untuk langsung masuk Mode Panik, ketik perintah: **'masuk mode panik'**.*";
+          }
+          if (text.includes('tutup shift') || text.includes('buka shift') || text.includes('shift')) {
+            return "Buka/Tutup Shift adalah proses untuk mencatat kas awal dan kas akhir di laci kasir pada setiap sesi kerja. Ini membantu mengaudit selisih kas secara akurat.\n\n- **Buka Shift**: Masukkan kas awal/modal sebelum berjualan.\n- **Tutup Shift**: Hitung uang fisik di laci dan simpan laporan shift di akhir sesi.\n\n*Untuk langsung melakukan Tutup Shift, ketik perintah: **'jalankan tutup shift'**.*";
+          }
+          if (text.includes('sinkron') || text.includes('sync') || text.includes('singkron') || text.includes('database') || text.includes('supabase')) {
+            return "Sinkronisasi Database berfungsi untuk mengunggah data transaksi lokal Anda ke database cloud Supabase secara aman agar data tidak hilang.\n\n*Untuk membuka jendela sinkronisasi cloud secara langsung, ketik perintah: **'sinkron database'**.*";
+          }
+          if (text.includes('keranjang') || text.includes('cart')) {
+            return "Keranjang transaksi kasir menyimpan item belanja pelanggan sebelum dibayar.\n\n- Untuk menambah item: pilih produk dari daftar.\n- Untuk menghapus semua item sekaligus: ketik perintah **'kosongkan keranjang'**.";
+          }
+          if (text.includes('kunci') || text.includes('lock')) {
+            return "Kunci Layar mengamankan sesi kasir aktif Anda dari akses yang tidak sah saat Anda meninggalkan perangkat.\n\n*Untuk langsung mengunci layar, ketik perintah: **'kunci layar'**.*";
+          }
+          if (text.includes('laporan') || text.includes('report') || text.includes('analitik') || text.includes('omset') || text.includes('untung') || text.includes('laba')) {
+            return "Halaman Laporan menyajikan visualisasi analitik omset, keuntungan, dan riwayat transaksi.\n\n- **Akses**: Masuk ke menu Laporan di bilah navigasi kiri.\n- **Shortcut**: Ketik **'buka laporan'** untuk langsung dialihkan.\n\n*Untuk melihat ringkasan omset penjualan hari ini secara instan, ketik perintah: **'omset hari ini'**.*";
+          }
+          if (text.includes('produk') || text.includes('barang') || text.includes('stok') || text.includes('stock')) {
+            if (text.includes('menipis') || text.includes('habis') || text.includes('kritis')) {
+              return "Peringatan Stok Menipis:\n1. Anda dapat memantau stok kritis di halaman POS atau dashboard.\n2. Segera masuk ke menu **Manajemen Produk** untuk melihat batas minimum stok.\n3. Buat pesanan pengadaan baru di menu **Pembelian**.\n\n*Untuk melihat daftar 5 produk stok paling kritis saat ini, ketik perintah: **'stok menipis'**.*";
+            }
+            return "Manajemen Produk digunakan untuk mengelola data barang, kategori, harga jual, modal, dan batas minimum stok.\n\n- **Shortcut**: Ketik **'buka produk'** untuk langsung ke menu produk.";
+          }
+          if (text.includes('kasir') || text.includes('pos')) {
+            return "Kasir POS adalah modul transaksi utama untuk menginput penjualan, memindai barcode, dan memproses pembayaran (Tunai, QRIS, Transfer, Hutang).\n\n- **Shortcut**: Ketik **'buka kasir'** untuk langsung ke menu kasir.";
+          }
+          if (text.includes('pembelian') || text.includes('pengadaan') || text.includes('beli') || text.includes('purchases')) {
+            return "Modul Pembelian digunakan untuk mencatat pengadaan stok produk baru dari supplier.\n\n- **Shortcut**: Ketik **'buka pembelian'** untuk membuka menu pengadaan.";
+          }
+          if (text.includes('user') || text.includes('akun') || text.includes('karyawan')) {
+            return "Manajemen Akun Pengguna memungkinkan Anda mengelola data karyawan, hak akses (role), dan status aktif akun.\n\n- **Shortcut**: Ketik **'buka akun'** untuk membuka menu manajemen user.";
+          }
+          if (text.includes('printer') || text.includes('cetak') || text.includes('struk') || text.includes('thermal')) {
+            return "Untuk menghubungkan printer struk:\n1. Klik ikon Pengaturan Hardware (ikon printer) di bar navigasi kanan atas.\n2. Pilih jenis koneksi: Bluetooth, USB, atau LAN/Wi-Fi.\n3. Nyalakan printer, lalu klik 'Cari Perangkat' atau 'Hubungkan'.\n4. Lakukan 'Test Print' untuk memverifikasi. Jika bermasalah, pastikan peramban mendapat izin akses perangkat.";
+          }
+          if (text.includes('scanner') || text.includes('barcode') || text.includes('scan')) {
+            return "Smile POS mendukung 2 jenis scanner:\n1. Kamera HP/Webcam: Digunakan langsung dengan menekan tombol Scan di kolom pencarian atau saat pembayaran.\n2. Scanner Fisik (USB/Bluetooth): Scanner Anda bertindak sebagai keyboard input. Cukup arahkan kursor ke kolom pencarian produk lalu scan barcode produk. Sistem juga menangkap scan barcode secara global jika dideteksi ketikan cepat (<35ms).";
+          }
+        }
+
         // 1. ACTION COMMANDS
         if (text.includes('mode panik') || text.includes('darurat')) {
           setTimeout(() => { if (appState.setIsPanicMode) appState.setIsPanicMode(true); }, 50);
@@ -9308,7 +9353,7 @@
           const botMsg = { id: Date.now() + 1, sender: 'bot', text: replyText, timestamp: new Date() };
           setIsTyping(false);
           setMessages(prev => [...prev, botMsg]);
-        }, 1000);
+        }, 300);
       };
 
       return (

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -127,17 +127,45 @@
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     @media print {
-      body { background-color: #ffffff !important; color: #000000 !important; }
-      .no-print, header, aside, nav, button, select, .no-print * {
-        display: none !important;
+      html, body, #root, .flex.h-screen.overflow-hidden {
+        height: auto !important;
+        min-height: auto !important;
+        overflow: visible !important;
+        position: relative !important;
+        display: block !important;
+        background-color: #ffffff !important;
+        color: #000000 !important;
       }
-      main {
+      .flex-1.flex.flex-col.overflow-hidden.relative {
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+        position: relative !important;
+      }
+      main.flex-1.overflow-y-auto {
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
         padding: 0 !important;
         margin: 0 !important;
       }
-      .max-w-7xl {
+      .w-full.max-w-\[1600px\].mx-auto.h-full {
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
         max-width: 100% !important;
         width: 100% !important;
+      }
+      .no-print, header, aside, nav, button, select, .no-print *, .fixed, [role="tooltip"], #assistant-chat-widget {
+        display: none !important;
+      }
+      body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .grid, .card, canvas, .border {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
     }
 
@@ -2477,7 +2505,7 @@
                             <div>Kasir: {req.data.cashier} | Metode: {req.data.method.toUpperCase()} | Total Baru: Rp {req.data.total?.toLocaleString('id-ID')}</div>
                             <div>Item:</div>
                             {req.data.items.map((it, idx) => (
-                              <div key={idx} className="pl-2.5">â€¢ {it.name} ({it.qty}x) @ Rp {it.effectivePrice?.toLocaleString('id-ID')}</div>
+                              <div key={idx} className="pl-2.5">• {it.name} ({it.qty}x) @ Rp {it.effectivePrice?.toLocaleString('id-ID')}</div>
                             ))}
                           </div>
                         )}
@@ -3925,6 +3953,52 @@
         );
       };
 
+      const exportCSV = () => {
+        const headers = ['ID Transaksi', 'Waktu', 'Kasir', 'Metode', 'Total (IDR)'];
+        const rows = filteredTx.map(t => [
+          t.id,
+          new Date(t.date).toLocaleString('id-ID'),
+          t.cashier,
+          (t.method || 'cash').toUpperCase(),
+          t.total
+        ]);
+        const csvContent = "sep=,\n" + [headers, ...rows].map(e => e.map(val => `"${String(val).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", 'Laporan_Owner_' + filter + '_' + Date.now() + '.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        app.addToast('Laporan berhasil diekspor ke Excel (CSV)', 'success');
+      };
+
+      const shareWA = () => {
+        const filterLabel = { today: 'Hari Ini', '7days': '7 Hari Terakhir', month: 'Bulan Ini', year: 'Tahun Ini', all: 'Semua Waktu' }[filter] || filter;
+        let text = `*LAPORAN OWNER - SMILE POS*\n`;
+        text += `Periode: *${filterLabel}*\n`;
+        text += `Dicetak: _${new Date().toLocaleString('id-ID')}_\n`;
+        text += `==================================\n`;
+        text += `*Ringkasan Laporan:*\n`;
+        text += `• Total Pendapatan: *Rp ${metrics.revenue.toLocaleString('id-ID')}*\n`;
+        text += `• Total Modal (HPP): *Rp ${metrics.cost.toLocaleString('id-ID')}*\n`;
+        text += `• Keuntungan Bersih: *Rp ${metrics.profit.toLocaleString('id-ID')}*\n`;
+        text += `• Jumlah Transaksi: *${metrics.count} Nota*\n`;
+        text += `==================================\n`;
+        text += `*5 Produk Terlaris:*\n`;
+        bestSellers.forEach((item, idx) => {
+          text += `${idx + 1}. ${item.name} (${item.qty} pcs) - Rp ${item.revenue.toLocaleString('id-ID')}\n`;
+        });
+        text += `==================================\n`;
+        text += `_Dikirim otomatis via Smile POS_`;
+        
+        const url = `https://wa.me/6282211261977?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+        app.addToast('Membuka WhatsApp...', 'success');
+      };
+
       return (
         <div className="pb-16 md:pb-8 text-left">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -3933,8 +4007,8 @@
               <p className="text-sm text-zinc-500">Analisis bisnis, inventaris, dan kinerja karyawan berjalan</p>
             </div>
             {dashboardTab === 'overview' && (
-              <div className="flex gap-2 w-full sm:w-auto no-print">
-                <select value={filter} onChange={e => setFilter(e.target.value)} className="px-4 py-2.5 bg-white border border-zinc-200 rounded-xl font-semibold outline-none text-zinc-700 shadow-sm flex-1 sm:flex-none">
+              <div className="flex flex-wrap gap-2 w-full sm:w-auto no-print">
+                <select value={filter} onChange={e => setFilter(e.target.value)} className="px-3 py-2 bg-white border border-zinc-200 rounded-xl font-semibold outline-none text-zinc-700 shadow-sm text-xs">
                   <option value="today">Hari Ini</option>
                   <option value="7days">7 Hari Terakhir</option>
                   <option value="month">Bulan Ini</option>
@@ -3944,10 +4018,29 @@
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2.5 bg-zinc-950 text-white rounded-xl font-semibold hover:bg-zinc-800 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  className="px-3 py-2 bg-zinc-950 text-white rounded-xl font-semibold hover:bg-zinc-800 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  title="Cetak Laporan atau Simpan PDF"
                 >
                   <Icon name="printer" size={14} />
-                  <span>Cetak Laporan</span>
+                  <span>Cetak / PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={shareWA}
+                  className="px-3 py-2 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  title="Kirim Laporan ke WhatsApp Owner"
+                >
+                  <Icon name="message-square" size={14} />
+                  <span>WhatsApp</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={exportCSV}
+                  className="px-3 py-2 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  title="Ekspor Laporan ke Excel CSV"
+                >
+                  <Icon name="file-spreadsheet" size={14} />
+                  <span>Excel CSV</span>
                 </button>
               </div>
             )}
@@ -4548,7 +4641,7 @@
                             className="w-full h-full object-cover cursor-zoom-in"
                             onClick={() => setSelectedSessionImage(session.photo)}
                           />
-                          <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/60 backdrop-blur-xs text-[9px] font-bold text-white rounded flex items-center gap-1">
+                          <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-zinc-950/60 backdrop-blur-sm text-[9px] font-bold text-white rounded flex items-center gap-1">
                             <Icon name="eye" size={10} />
                             <span>Klik Detail</span>
                           </div>
@@ -4707,12 +4800,12 @@
 
           {/* === MODAL: Photo Preview === */}
           {selectedSessionImage && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-xs animate-[fadeIn_0.2s_ease-out]" onClick={() => setSelectedSessionImage(null)}>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]" onClick={() => setSelectedSessionImage(null)}>
               <div className="relative max-w-lg w-full bg-zinc-950 rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl p-2 animate-[scaleIn_0.2s_ease-out]" onClick={e => e.stopPropagation()}>
                 <img src={selectedSessionImage} className="w-full h-auto rounded-2xl" alt="Foto Sesi Login" />
                 <button 
                   onClick={() => setSelectedSessionImage(null)}
-                  className="absolute top-4 right-4 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition"
+                  className="absolute top-4 right-4 p-2 bg-zinc-950/60 hover:bg-black/80 rounded-full text-white transition"
                 >
                   <Icon name="x" size={16} />
                 </button>
@@ -4751,7 +4844,7 @@
                       </div>
                     )}
                     {liveFrame && (
-                      <div className="absolute top-3 left-3 px-2 py-1 bg-rose-600/90 backdrop-blur-sm rounded-lg flex items-center gap-1.5">
+                      <div className="absolute top-3 left-3 px-2 py-1 bg-rose-600/90 backdrop-blur-md rounded-lg flex items-center gap-1.5">
                         <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
                         <span className="text-[9px] text-white font-bold uppercase tracking-wider">REC</span>
                       </div>
@@ -4802,12 +4895,12 @@
       }, [db.auditLogs, user]);
 
       return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-[scaleIn_0.2s_ease-out] flex flex-col h-[85vh]">
             <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
               <div className="text-left">
                 <h3 className="text-lg font-bold text-zinc-800">Detail Aktivitas Staf: {user.name}</h3>
-                <p className="text-xs text-zinc-450 mt-0.5">{user.email} â€¢ Role: <span className="font-bold uppercase text-[10px] bg-zinc-200 px-1 py-0.5 rounded">{user.role}</span></p>
+                <p className="text-xs text-zinc-450 mt-0.5">{user.email} • Role: <span className="font-bold uppercase text-[10px] bg-zinc-200 px-1 py-0.5 rounded">{user.role}</span></p>
               </div>
               <button onClick={onClose} className="p-2 bg-white border border-zinc-200 hover:bg-zinc-100 rounded-full transition"><Icon name="x" size={16} /></button>
             </div>
@@ -4942,7 +5035,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[slideUp_0.3s_ease-out] border border-zinc-200">
             <div className="px-6 py-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h3 className="text-xl font-bold text-zinc-800">Sinkronisasi Cloud</h3>
@@ -5519,6 +5612,51 @@
 
         const db = getDB();
 
+        // Check if the query is a question/information request rather than an execution command
+        const isQuestion = text.includes('?') || text.includes('cara') || text.includes('bagaimana') || text.includes('apa itu') || text.includes('maksud') || text.includes('tujuan') || text.includes('jelaskan') || text.includes('tutorial') || text.includes('help') || text.includes('bantuan');
+
+        if (isQuestion) {
+          if (text.includes('panik') || text.includes('panic') || text.includes('darurat') || text.includes('kalkulator')) {
+            return "Mode Panik (Kalkulator Darurat) berfungsi untuk menyamarkan layar kasir Anda secara instan demi keamanan.\n\n- **Cara Masuk**: Tekan tombol **Ctrl + Shift + P** atau klik logo **Smile POS** sebanyak 2 kali di header secara cepat.\n- **Cara Keluar**: Ketik angka **911** lalu tekan tombol **=** pada kalkulator darurat untuk kembali.\n\n*Untuk langsung masuk Mode Panik, ketik perintah: **'masuk mode panik'**.*";
+          }
+          if (text.includes('tutup shift') || text.includes('buka shift') || text.includes('shift')) {
+            return "Buka/Tutup Shift adalah proses untuk mencatat kas awal dan kas akhir di laci kasir pada setiap sesi kerja. Ini membantu mengaudit selisih kas secara akurat.\n\n- **Buka Shift**: Masukkan kas awal/modal sebelum berjualan.\n- **Tutup Shift**: Hitung uang fisik di laci dan simpan laporan shift di akhir sesi.\n\n*Untuk langsung melakukan Tutup Shift, ketik perintah: **'jalankan tutup shift'**.*";
+          }
+          if (text.includes('sinkron') || text.includes('sync') || text.includes('singkron') || text.includes('database') || text.includes('supabase')) {
+            return "Sinkronisasi Database berfungsi untuk mengunggah data transaksi lokal Anda ke database cloud Supabase secara aman agar data tidak hilang.\n\n*Untuk membuka jendela sinkronisasi cloud secara langsung, ketik perintah: **'sinkron database'**.*";
+          }
+          if (text.includes('keranjang') || text.includes('cart')) {
+            return "Keranjang transaksi kasir menyimpan item belanja pelanggan sebelum dibayar.\n\n- Untuk menambah item: pilih produk dari daftar.\n- Untuk menghapus semua item sekaligus: ketik perintah **'kosongkan keranjang'**.";
+          }
+          if (text.includes('kunci') || text.includes('lock')) {
+            return "Kunci Layar mengamankan sesi kasir aktif Anda dari akses yang tidak sah saat Anda meninggalkan perangkat.\n\n*Untuk langsung mengunci layar, ketik perintah: **'kunci layar'**.*";
+          }
+          if (text.includes('laporan') || text.includes('report') || text.includes('analitik') || text.includes('omset') || text.includes('untung') || text.includes('laba')) {
+            return "Halaman Laporan menyajikan visualisasi analitik omset, keuntungan, dan riwayat transaksi.\n\n- **Akses**: Masuk ke menu Laporan di bilah navigasi kiri.\n- **Shortcut**: Ketik **'buka laporan'** untuk langsung dialihkan.\n\n*Untuk melihat ringkasan omset penjualan hari ini secara instan, ketik perintah: **'omset hari ini'**.*";
+          }
+          if (text.includes('produk') || text.includes('barang') || text.includes('stok') || text.includes('stock')) {
+            if (text.includes('menipis') || text.includes('habis') || text.includes('kritis')) {
+              return "Peringatan Stok Menipis:\n1. Anda dapat memantau stok kritis di halaman POS atau dashboard.\n2. Segera masuk ke menu **Manajemen Produk** untuk melihat batas minimum stok.\n3. Buat pesanan pengadaan baru di menu **Pembelian**.\n\n*Untuk melihat daftar 5 produk stok paling kritis saat ini, ketik perintah: **'stok menipis'**.*";
+            }
+            return "Manajemen Produk digunakan untuk mengelola data barang, kategori, harga jual, modal, dan batas minimum stok.\n\n- **Shortcut**: Ketik **'buka produk'** untuk langsung ke menu produk.";
+          }
+          if (text.includes('kasir') || text.includes('pos')) {
+            return "Kasir POS adalah modul transaksi utama untuk menginput penjualan, memindai barcode, dan memproses pembayaran (Tunai, QRIS, Transfer, Hutang).\n\n- **Shortcut**: Ketik **'buka kasir'** untuk langsung ke menu kasir.";
+          }
+          if (text.includes('pembelian') || text.includes('pengadaan') || text.includes('beli') || text.includes('purchases')) {
+            return "Modul Pembelian digunakan untuk mencatat pengadaan stok produk baru dari supplier.\n\n- **Shortcut**: Ketik **'buka pembelian'** untuk membuka menu pengadaan.";
+          }
+          if (text.includes('user') || text.includes('akun') || text.includes('karyawan')) {
+            return "Manajemen Akun Pengguna memungkinkan Anda mengelola data karyawan, hak akses (role), dan status aktif akun.\n\n- **Shortcut**: Ketik **'buka akun'** untuk membuka menu manajemen user.";
+          }
+          if (text.includes('printer') || text.includes('cetak') || text.includes('struk') || text.includes('thermal')) {
+            return "Untuk menghubungkan printer struk:\n1. Klik ikon Pengaturan Hardware (ikon printer) di bar navigasi kanan atas.\n2. Pilih jenis koneksi: Bluetooth, USB, atau LAN/Wi-Fi.\n3. Nyalakan printer, lalu klik 'Cari Perangkat' atau 'Hubungkan'.\n4. Lakukan 'Test Print' untuk memverifikasi. Jika bermasalah, pastikan peramban mendapat izin akses perangkat.";
+          }
+          if (text.includes('scanner') || text.includes('barcode') || text.includes('scan')) {
+            return "Smile POS mendukung 2 jenis scanner:\n1. Kamera HP/Webcam: Digunakan langsung dengan menekan tombol Scan di kolom pencarian atau saat pembayaran.\n2. Scanner Fisik (USB/Bluetooth): Scanner Anda bertindak sebagai keyboard input. Cukup arahkan kursor ke kolom pencarian produk lalu scan barcode produk. Sistem juga menangkap scan barcode secara global jika dideteksi ketikan cepat (<35ms).";
+          }
+        }
+
         // 1. ACTION COMMANDS
         if (text.includes('mode panik') || text.includes('darurat')) {
           setTimeout(() => { if (appState.setIsPanicMode) appState.setIsPanicMode(true); }, 50);
@@ -5645,7 +5783,7 @@
           const botMsg = { id: Date.now() + 1, sender: 'bot', text: replyText, timestamp: new Date() };
           setIsTyping(false);
           setMessages(prev => [...prev, botMsg]);
-        }, 1000);
+        }, 300);
       };
 
       return (

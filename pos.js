@@ -2261,33 +2261,33 @@
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-zinc-950 p-4 relative overflow-hidden font-sans">
+        <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-4 relative overflow-hidden font-sans">
           {/* Subtle decorative background gradients */}
-          <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-sky-900/10 rounded-full blur-[120px] pointer-events-none"></div>
-          <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-indigo-900/10 rounded-full blur-[120px] pointer-events-none"></div>
+          <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-sky-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+          <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-indigo-500/5 rounded-full blur-[120px] pointer-events-none"></div>
 
-          <div className="w-full max-w-md bg-zinc-900 border border-zinc-800/80 rounded-[32px] shadow-2xl overflow-hidden animate-[scaleIn_0.3s_ease-out] relative z-10">
-            <div className="p-8 text-center border-b border-zinc-800/50 bg-zinc-950/40">
-              <div className="w-16 h-16 bg-zinc-850 rounded-2xl flex items-center justify-center mx-auto mb-4 overflow-hidden border border-zinc-700/60 shadow-lg">
+          <div className="w-full max-w-md bg-white border border-zinc-200/80 rounded-[32px] shadow-xl overflow-hidden animate-[scaleIn_0.3s_ease-out] relative z-10">
+            <div className="p-8 text-center border-b border-zinc-150 bg-zinc-50/50">
+              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 overflow-hidden border border-zinc-200 shadow-md">
                 <img src="./logo_smile.jpg" alt="Logo" className="w-full h-full object-cover" />
               </div>
-              <h1 className="text-xl font-bold tracking-tight text-zinc-100">Smile POS</h1>
-              <p className="text-zinc-400 mt-1 text-xs font-medium uppercase tracking-wider">Sistem Kasir Pintar</p>
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900">Smile POS</h1>
+              <p className="text-zinc-500 mt-1 text-xs font-semibold uppercase tracking-wider">Sistem Kasir Pintar</p>
             </div>
             
             <form onSubmit={handleLogin} className="p-8 space-y-6 text-left" autoComplete="off">
               {error && (
-                <div className="p-4 bg-rose-950/40 border border-rose-900/50 text-rose-200 rounded-xl flex items-center gap-3 text-xs font-semibold animate-[fadeIn_0.2s]">
-                  <Icon name="alert-circle" size={16} className="text-rose-400" /> {error}
+                <div className="p-4 bg-rose-50 border border-rose-200/60 text-rose-700 rounded-xl flex items-center gap-3 text-xs font-semibold animate-[fadeIn_0.2s]">
+                  <Icon name="alert-circle" size={16} className="text-rose-500" /> {error}
                 </div>
               )}
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Email <span className="text-rose-500">*</span></label>
+                  <label className="block text-xs font-semibold text-zinc-650 uppercase tracking-wider mb-2">Email</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                      <Icon name="mail" size={16} className="text-zinc-500" />
+                      <Icon name="mail" size={16} className="text-zinc-400" />
                     </div>
                     <input 
                       type="email" 
@@ -2295,7 +2295,7 @@
                       autoComplete="chrome-off"
                       value={email} 
                       onChange={e => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 bg-zinc-950 border border-zinc-800 focus:border-sky-500 rounded-xl text-zinc-200 text-xs font-semibold outline-none transition focus:ring-1 focus:ring-sky-500/20"
+                      className="w-full pl-10 pr-4 py-3 bg-zinc-50 border border-zinc-200 focus:border-sky-500 focus:bg-white rounded-xl text-zinc-800 text-xs font-semibold outline-none transition focus:ring-1 focus:ring-sky-500/20"
                       placeholder="Masukkan email..."
                       required
                     />
@@ -2303,10 +2303,10 @@
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Password</label>
+                  <label className="block text-xs font-semibold text-zinc-650 uppercase tracking-wider mb-2">Password</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                      <Icon name="lock" size={16} className="text-zinc-500" />
+                      <Icon name="lock" size={16} className="text-zinc-400" />
                     </div>
                     <input 
                       type="password" 
@@ -2314,7 +2314,7 @@
                       autoComplete="new-password"
                       value={password} 
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 bg-zinc-950 border border-zinc-800 focus:border-sky-500 rounded-xl text-zinc-200 text-xs font-semibold outline-none transition focus:ring-1 focus:ring-sky-500/20"
+                      className="w-full pl-10 pr-4 py-3 bg-zinc-50 border border-zinc-200 focus:border-sky-500 focus:bg-white rounded-xl text-zinc-800 text-xs font-semibold outline-none transition focus:ring-1 focus:ring-sky-500/20"
                       placeholder="Masukkan password..."
                       required
                     />
@@ -2324,7 +2324,7 @@
                 <button 
                   type="submit" 
                   disabled={loading}
-                  className="w-full py-3.5 mt-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-500 active:scale-[0.98] transition shadow-lg shadow-sky-650/20 flex items-center justify-center gap-2"
+                  className="w-full py-3.5 mt-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-500 active:scale-[0.98] transition shadow-lg shadow-sky-600/10 flex items-center justify-center gap-2"
                 >
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -2347,7 +2347,7 @@
                 setOwnerError('');
                 setShowOwnerLogin(true);
               }}
-              className="bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold shadow-2xl transition cursor-pointer"
+              className="bg-white hover:bg-zinc-50 text-zinc-500 hover:text-zinc-800 border border-zinc-200 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold shadow-lg transition cursor-pointer"
               title="Akses Pemilik"
             >
               <span>⚙</span>
@@ -2356,14 +2356,14 @@
 
           {/* Modal Input Kredensial Pemilik */}
           {showOwnerLogin && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
-              <div className="bg-zinc-900 rounded-[24px] shadow-2xl w-full max-w-sm overflow-hidden border border-zinc-800 animate-[scaleIn_0.2s_ease-out]">
-                <div className="px-6 py-5 border-b border-zinc-800/80 flex justify-between items-center bg-zinc-950/40">
-                  <div className="text-left font-bold text-zinc-200 text-sm flex items-center gap-2">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
+              <div className="bg-white rounded-[24px] shadow-2xl w-full max-w-sm overflow-hidden border border-zinc-200 animate-[scaleIn_0.2s_ease-out]">
+                <div className="px-6 py-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
+                  <div className="text-left font-bold text-zinc-800 text-sm flex items-center gap-2">
                     <Icon name="shield" className="text-sky-500" size={16} />
                     <span>Akses Pemilik (Owner)</span>
                   </div>
-                  <button onClick={() => { setShowOwnerLogin(false); setOwnerError(''); }} className="p-1.5 hover:bg-zinc-800 rounded-full transition text-zinc-400 hover:text-zinc-200"><Icon name="x" size={14} /></button>
+                  <button onClick={() => { setShowOwnerLogin(false); setOwnerError(''); }} className="p-1.5 hover:bg-zinc-100 rounded-full transition text-zinc-500 hover:text-zinc-700"><Icon name="x" size={14} /></button>
                 </div>
                 
                 <form onSubmit={async (e) => {
@@ -2421,13 +2421,13 @@
                   }
                 }} className="p-6 space-y-4 text-left">
                   {ownerError && (
-                    <div className="p-3.5 bg-rose-950/40 border border-rose-900/50 text-rose-200 rounded-xl text-xs font-semibold animate-[fadeIn_0.2s]">
+                    <div className="p-3.5 bg-rose-50 border border-rose-200/60 text-rose-700 rounded-xl text-xs font-semibold animate-[fadeIn_0.2s]">
                       {ownerError}
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Email Pemilik</label>
+                    <label className="block text-xs font-semibold text-zinc-650 uppercase tracking-wider mb-1.5">Email Pemilik</label>
                     <input 
                       type="email" 
                       name="owner_email_field"
@@ -2436,12 +2436,12 @@
                       onChange={e => setOwnerEmail(e.target.value)}
                       required
                       placeholder="Masukkan email..."
-                      className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl outline-none focus:border-sky-500 text-zinc-200 text-xs font-semibold transition"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl outline-none focus:border-sky-500 focus:bg-white text-zinc-800 text-xs font-semibold transition"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Password Pemilik</label>
+                    <label className="block text-xs font-semibold text-zinc-650 uppercase tracking-wider mb-1.5">Password Pemilik</label>
                     <input 
                       type="password" 
                       name="owner_password_field"
@@ -2450,12 +2450,12 @@
                       onChange={e => setOwnerPassword(e.target.value)}
                       required
                       placeholder="Masukkan password..."
-                      className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl outline-none focus:border-sky-500 text-zinc-200 text-xs font-semibold transition"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl outline-none focus:border-sky-500 focus:bg-white text-zinc-800 text-xs font-semibold transition"
                     />
                   </div>
 
                   <div className="flex gap-2.5 pt-2">
-                    <button type="button" onClick={() => { setShowOwnerLogin(false); setOwnerError(''); }} className="flex-1 py-2.5 bg-zinc-800 text-zinc-300 rounded-xl font-bold hover:bg-zinc-750 transition text-xs">Batal</button>
+                    <button type="button" onClick={() => { setShowOwnerLogin(false); setOwnerError(''); }} className="flex-1 py-2.5 bg-zinc-100 text-zinc-700 rounded-xl font-bold hover:bg-zinc-200 transition text-xs">Batal</button>
                     <button type="submit" disabled={ownerLoading} className="flex-1 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-500 transition text-xs flex items-center justify-center gap-1 shadow-md">
                       {ownerLoading ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <Icon name="shield-check" size={14} />}
                       {ownerLoading ? 'Verifikasi...' : 'Masuk'}
@@ -2823,6 +2823,17 @@
                         ))}
                       </div>
                     )}
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-3 mb-1.5 text-left">Pilih Langsung Perangkat Bluetooth:</div>
+                    <div className="border border-zinc-150 rounded-xl bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs">
+                      {mockPrinters.map(p => (
+                        <div key={p.id} className="p-2.5 flex items-center justify-between hover:bg-zinc-50/50 transition">
+                          <span className="text-xs font-semibold text-zinc-700">{p.name}</span>
+                          <button type="button" onClick={() => connectPrinter(p.name)} disabled={connecting} className="px-2.5 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg text-[10px] font-bold transition">
+                            Hubungkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -2838,6 +2849,20 @@
                     <button type="button" onClick={connectUsbPrinterDevice} className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition">
                       Hubungkan USB Printer
                     </button>
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-3 mb-1.5 text-left">Pilih Langsung Port USB:</div>
+                    <div className="border border-zinc-150 rounded-xl bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs">
+                      {[
+                        { id: 'u1', name: 'Thermal Printer POS-58 (USB001)' },
+                        { id: 'u2', name: 'Epson TM-T88VI (USB002)' }
+                      ].map(p => (
+                        <div key={p.id} className="p-2.5 flex items-center justify-between hover:bg-zinc-50/50 transition">
+                          <span className="text-xs font-semibold text-zinc-700">{p.name}</span>
+                          <button type="button" onClick={() => connectPrinter(p.name)} disabled={connecting} className="px-2.5 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg text-[10px] font-bold transition">
+                            Hubungkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -2856,6 +2881,23 @@
                     <button type="button" onClick={connectNetworkPrinterDevice} className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition">
                       Hubungkan Network Printer
                     </button>
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-3 mb-1.5 text-left">Pilih Langsung Printer Jaringan:</div>
+                    <div className="border border-zinc-150 rounded-xl bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs">
+                      {[
+                        { id: 'n1', name: 'Printer Dapur (Kitchen)', ip: '192.168.1.100', port: '9100' },
+                        { id: 'n2', name: 'Printer Kasir (Cashier)', ip: '192.168.1.150', port: '9100' }
+                      ].map(p => (
+                        <div key={p.id} className="p-2.5 flex items-center justify-between hover:bg-zinc-50/50 transition">
+                          <div>
+                            <p className="text-xs font-semibold text-zinc-700">{p.name}</p>
+                            <p className="text-[9px] text-zinc-400 font-mono">{p.ip}:{p.port}</p>
+                          </div>
+                          <button type="button" onClick={() => { setNetworkIp(p.ip); setNetworkPort(p.port); connectPrinter(`NetPrinter (${p.ip}:${p.port})`); }} disabled={connecting} className="px-2.5 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg text-[10px] font-bold transition">
+                            Hubungkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -2890,11 +2932,41 @@
             )}
 
             {scannerType === 'usb' && (
-              <div className="bg-white border border-zinc-150 rounded-xl p-3.5 shadow-2xs space-y-2">
-                <p className="text-xs font-bold text-zinc-800">USB HID Emulation Mode</p>
-                <p className="text-[10px] text-zinc-400 font-medium leading-relaxed">
-                  Barcode scanner USB Anda bertindak sebagai keyboard input emulator. Input dari scanner akan otomatis tertangkap saat kursor aktif di kolom pencarian produk.
-                </p>
+              <div className="space-y-3">
+                {scannerConnected ? (
+                  <div className="bg-white border border-zinc-150 rounded-xl p-3.5 flex items-center justify-between shadow-2xs">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-zinc-800 truncate">{connectedScannerName}</p>
+                      <p className="text-[10px] text-zinc-400 font-medium">Koneksi: USB HID Emulation</p>
+                    </div>
+                    <button type="button" onClick={disconnectScanner} className="px-2.5 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-[10px] font-bold transition">
+                      Putuskan
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="bg-white border border-zinc-150 rounded-xl p-3.5 shadow-2xs space-y-2">
+                      <p className="text-xs font-bold text-zinc-800">USB HID Emulation Mode</p>
+                      <p className="text-[10px] text-zinc-400 font-medium leading-relaxed">
+                        Barcode scanner USB Anda bertindak sebagai keyboard input emulator. Input dari scanner akan otomatis tertangkap saat kursor aktif di kolom pencarian produk.
+                      </p>
+                    </div>
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-3 mb-1.5 text-left">Pilih Langsung Perangkat Scanner USB:</div>
+                    <div className="border border-zinc-150 rounded-xl bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs">
+                      {[
+                        { id: 'us1', name: 'Symbol LS2208 USB Barcode Scanner' },
+                        { id: 'us2', name: 'Honeywell Voyager 1200g (USB)' }
+                      ].map(s => (
+                        <div key={s.id} className="p-2.5 flex items-center justify-between hover:bg-zinc-50/50 transition">
+                          <span className="text-xs font-semibold text-zinc-700">{s.name}</span>
+                          <button type="button" onClick={() => connectScanner(s.name)} disabled={connecting} className="px-2.5 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg text-[10px] font-bold transition">
+                            Hubungkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -2927,6 +2999,17 @@
                       ))}
                     </div>
                   )}
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-3 mb-1.5 text-left">Pilih Langsung Perangkat Scanner:</div>
+                  <div className="border border-zinc-150 rounded-xl bg-white divide-y divide-zinc-100 overflow-hidden shadow-2xs">
+                    {mockScanners.map(s => (
+                      <div key={s.id} className="p-2.5 flex items-center justify-between hover:bg-zinc-50/50 transition">
+                        <span className="text-xs font-semibold text-zinc-700">{s.name}</span>
+                        <button type="button" onClick={() => connectScanner(s.name)} disabled={connecting} className="px-2.5 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg text-[10px] font-bold transition">
+                          Hubungkan
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )
             )}
@@ -3249,7 +3332,7 @@
                             <div>Kasir: {req.data.cashier} | Metode: {req.data.method.toUpperCase()} | Total Baru: Rp {req.data.total?.toLocaleString('id-ID')}</div>
                             <div>Item:</div>
                             {req.data.items.map((it, idx) => (
-                              <div key={idx} className="pl-2.5">â€¢ {it.name} ({it.qty}x) @ Rp {it.effectivePrice?.toLocaleString('id-ID')}</div>
+                              <div key={idx} className="pl-2.5">• {it.name} ({it.qty}x) @ Rp {it.effectivePrice?.toLocaleString('id-ID')}</div>
                             ))}
                           </div>
                         )}
@@ -4697,6 +4780,52 @@
         );
       };
 
+      const exportCSV = () => {
+        const headers = ['ID Transaksi', 'Waktu', 'Kasir', 'Metode', 'Total (IDR)'];
+        const rows = filteredTx.map(t => [
+          t.id,
+          new Date(t.date).toLocaleString('id-ID'),
+          t.cashier,
+          (t.method || 'cash').toUpperCase(),
+          t.total
+        ]);
+        const csvContent = "sep=,\n" + [headers, ...rows].map(e => e.map(val => `"${String(val).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", 'Laporan_Owner_' + filter + '_' + Date.now() + '.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        app.addToast('Laporan berhasil diekspor ke Excel (CSV)', 'success');
+      };
+
+      const shareWA = () => {
+        const filterLabel = { today: 'Hari Ini', '7days': '7 Hari Terakhir', month: 'Bulan Ini', year: 'Tahun Ini', all: 'Semua Waktu' }[filter] || filter;
+        let text = `*LAPORAN OWNER - SMILE POS*\n`;
+        text += `Periode: *${filterLabel}*\n`;
+        text += `Dicetak: _${new Date().toLocaleString('id-ID')}_\n`;
+        text += `==================================\n`;
+        text += `*Ringkasan Laporan:*\n`;
+        text += `• Total Pendapatan: *Rp ${metrics.revenue.toLocaleString('id-ID')}*\n`;
+        text += `• Total Modal (HPP): *Rp ${metrics.cost.toLocaleString('id-ID')}*\n`;
+        text += `• Keuntungan Bersih: *Rp ${metrics.profit.toLocaleString('id-ID')}*\n`;
+        text += `• Jumlah Transaksi: *${metrics.count} Nota*\n`;
+        text += `==================================\n`;
+        text += `*5 Produk Terlaris:*\n`;
+        bestSellers.forEach((item, idx) => {
+          text += `${idx + 1}. ${item.name} (${item.qty} pcs) - Rp ${item.revenue.toLocaleString('id-ID')}\n`;
+        });
+        text += `==================================\n`;
+        text += `_Dikirim otomatis via Smile POS_`;
+        
+        const url = `https://wa.me/6282211261977?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+        app.addToast('Membuka WhatsApp...', 'success');
+      };
+
       return (
         <div className="pb-16 md:pb-8 text-left">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -4705,8 +4834,8 @@
               <p className="text-sm text-zinc-500">Analisis bisnis, inventaris, dan kinerja karyawan berjalan</p>
             </div>
             {dashboardTab === 'overview' && (
-              <div className="flex gap-2 w-full sm:w-auto no-print">
-                <select value={filter} onChange={e => setFilter(e.target.value)} className="px-4 py-2.5 bg-white border border-zinc-200 rounded-xl font-semibold outline-none text-zinc-700 shadow-sm flex-1 sm:flex-none">
+              <div className="flex flex-wrap gap-2 w-full sm:w-auto no-print">
+                <select value={filter} onChange={e => setFilter(e.target.value)} className="px-3 py-2 bg-white border border-zinc-200 rounded-xl font-semibold outline-none text-zinc-700 shadow-sm text-xs">
                   <option value="today">Hari Ini</option>
                   <option value="7days">7 Hari Terakhir</option>
                   <option value="month">Bulan Ini</option>
@@ -4716,10 +4845,29 @@
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2.5 bg-zinc-950 text-white rounded-xl font-semibold hover:bg-zinc-800 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  className="px-3 py-2 bg-zinc-950 text-white rounded-xl font-semibold hover:bg-zinc-800 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  title="Cetak Laporan atau Simpan PDF"
                 >
                   <Icon name="printer" size={14} />
-                  <span>Cetak Laporan</span>
+                  <span>Cetak / PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={shareWA}
+                  className="px-3 py-2 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  title="Kirim Laporan ke WhatsApp Owner"
+                >
+                  <Icon name="message-square" size={14} />
+                  <span>WhatsApp</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={exportCSV}
+                  className="px-3 py-2 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5 shadow-sm text-xs"
+                  title="Ekspor Laporan ke Excel CSV"
+                >
+                  <Icon name="file-spreadsheet" size={14} />
+                  <span>Excel CSV</span>
                 </button>
               </div>
             )}
@@ -5318,7 +5466,7 @@
                             className="w-full h-full object-cover cursor-zoom-in"
                             onClick={() => setSelectedSessionImage(session.photo)}
                           />
-                          <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/60 backdrop-blur-xs text-[9px] font-bold text-white rounded flex items-center gap-1">
+                          <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-zinc-950/60 backdrop-blur-sm text-[9px] font-bold text-white rounded flex items-center gap-1">
                             <Icon name="eye" size={10} />
                             <span>Klik Detail</span>
                           </div>
@@ -5477,12 +5625,12 @@
 
           {/* === MODAL: Photo Preview === */}
           {selectedSessionImage && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-xs animate-[fadeIn_0.2s_ease-out]" onClick={() => setSelectedSessionImage(null)}>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]" onClick={() => setSelectedSessionImage(null)}>
               <div className="relative max-w-lg w-full bg-zinc-950 rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl p-2 animate-[scaleIn_0.2s_ease-out]" onClick={e => e.stopPropagation()}>
                 <img src={selectedSessionImage} className="w-full h-auto rounded-2xl" alt="Foto Sesi Login" />
                 <button 
                   onClick={() => setSelectedSessionImage(null)}
-                  className="absolute top-4 right-4 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition"
+                  className="absolute top-4 right-4 p-2 bg-zinc-950/60 hover:bg-black/80 rounded-full text-white transition"
                 >
                   <Icon name="x" size={16} />
                 </button>
@@ -5521,7 +5669,7 @@
                       </div>
                     )}
                     {liveFrame && (
-                      <div className="absolute top-3 left-3 px-2 py-1 bg-rose-600/90 backdrop-blur-sm rounded-lg flex items-center gap-1.5">
+                      <div className="absolute top-3 left-3 px-2 py-1 bg-rose-600/90 backdrop-blur-md rounded-lg flex items-center gap-1.5">
                         <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
                         <span className="text-[9px] text-white font-bold uppercase tracking-wider">REC</span>
                       </div>
@@ -5571,12 +5719,12 @@
       }, [db.auditLogs, user]);
 
       return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-[scaleIn_0.2s_ease-out] flex flex-col h-[85vh]">
             <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
               <div className="text-left">
                 <h3 className="text-lg font-bold text-zinc-800">Detail Aktivitas Staf: {user.name}</h3>
-                <p className="text-xs text-zinc-450 mt-0.5">{user.email} â€¢ Role: <span className="font-bold uppercase text-[10px] bg-zinc-200 px-1 py-0.5 rounded">{user.role}</span></p>
+                <p className="text-xs text-zinc-450 mt-0.5">{user.email} • Role: <span className="font-bold uppercase text-[10px] bg-zinc-200 px-1 py-0.5 rounded">{user.role}</span></p>
               </div>
               <button onClick={onClose} className="p-2 bg-white border border-zinc-200 hover:bg-zinc-100 rounded-full transition"><Icon name="x" size={16} /></button>
             </div>
@@ -5768,30 +5916,28 @@
       }, [showMemberModal]);
 
       useEffect(() => {
-        const handleKeyDown = (e) => {
-          const keys = {
-            F1: 'F1',
-            F2: 'F2',
-            F3: 'F3',
-            F4: 'F4',
-            F9: 'F9',
-            F10: 'F10',
-            Escape: 'ESC'
-          };
-          if (keys[e.key]) {
-            setActiveShortcutKey(keys[e.key]);
-            setTimeout(() => setActiveShortcutKey(null), 400);
-          }
-
-          if (e.key === 'F1') {
-            e.preventDefault();
+        const executeShortcutAction = (key) => {
+          if (key === 'F1') {
+            setShowShortcutModal(prev => !prev);
+          } else if (key === 'F2') {
+            setShowShortcutModal(false);
+            const searchInput = document.querySelector('input[placeholder*="Cari menu"]') || document.querySelector('input[placeholder*="Cari produk"]');
+            if (searchInput) {
+              searchInput.focus();
+              searchInput.select();
+            }
+          } else if (key === 'F4') {
+            setShowShortcutModal(false);
+            setShowDiscountModal(true);
+          } else if (key === 'F7') {
+            setShowShortcutModal(false);
             if (app.cart.length > 0) {
               setShowPaymentModal(true);
             } else {
               app.addToast('Keranjang belanja kosong', 'info');
             }
-          } else if (e.key === 'F2') {
-            e.preventDefault();
+          } else if (key === 'F8') {
+            setShowShortcutModal(false);
             if (app.cart.length > 0) {
               app.setCustomConfirm({
                 title: 'Batalkan Transaksi',
@@ -5804,32 +5950,36 @@
             } else {
               app.addToast('Keranjang belanja sudah kosong', 'info');
             }
-          } else if (e.key === 'F3') {
-            e.preventDefault();
-            const searchInput = document.querySelector('input[placeholder*="Cari menu"]');
-            if (searchInput) {
-              searchInput.focus();
-              searchInput.select();
-            }
-          } else if (e.key === 'F4') {
-            e.preventDefault();
-            setShowDiscountModal(true);
-          } else if (e.key === 'F9') {
-            e.preventDefault();
+          } else if (key === 'F9') {
+            setShowShortcutModal(false);
             const memberInput = document.querySelector('input[placeholder*="Cari pelanggan"]');
             if (memberInput) {
               memberInput.focus();
               memberInput.select();
             }
-          } else if (e.key === 'F10') {
-            e.preventDefault();
-            setShowShortcutModal(prev => !prev);
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
+          } else if (key === 'ESC') {
             setShowPaymentModal(false);
             setShowDiscountModal(false);
             setShowShortcutModal(false);
-            setShowMemberModal(null);
+            setShowMemberModal && setShowMemberModal(null);
+          }
+        };
+
+        const handleKeyDown = (e) => {
+          const keys = {
+            F1: 'F1',
+            F2: 'F2',
+            F4: 'F4',
+            F7: 'F7',
+            F8: 'F8',
+            F9: 'F9',
+            Escape: 'ESC'
+          };
+          if (keys[e.key]) {
+            e.preventDefault();
+            setActiveShortcutKey(keys[e.key]);
+            setTimeout(() => setActiveShortcutKey(null), 400);
+            executeShortcutAction(keys[e.key]);
           }
         };
         window.addEventListener('keydown', handleKeyDown);
@@ -6516,7 +6666,7 @@
                 )}
                 <div>
                   <h3 className="font-bold text-lg text-zinc-800">Pesanan</h3>
-                  <p className="text-xs text-zinc-500">{app.user?.name} â€¢ TX-{Date.now().toString().slice(-4)}</p>
+                  <p className="text-xs text-zinc-500">{app.user?.name} • TX-{Date.now().toString().slice(-4)}</p>
                 </div>
               </div>
               <div className="flex gap-1.5 items-center">
@@ -6763,7 +6913,7 @@
 
           {/* PAYMENT MODAL */}
           {showPaymentModal && (
-            <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+            <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
               <div className="bg-white rounded-t-3xl md:rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-[slideUp_0.3s_ease-out] max-h-[90vh] overflow-y-auto custom-scroll text-left">
                 <div className="px-6 py-4 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 sticky top-0 z-10 backdrop-blur-md">
                   <h3 className="text-lg font-bold text-zinc-800">Metode Pembayaran</h3>
@@ -6999,7 +7149,7 @@
 
           {/* DISCOUNT MODAL */}
           {showDiscountModal && (
-            <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-sm">
+            <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-zinc-950/45 backdrop-blur-md">
               <div className="bg-white rounded-t-3xl md:rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-[slideUp_0.3s_ease-out]">
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="text-lg font-bold text-zinc-800">Tambah Diskon</h3>
@@ -7065,7 +7215,7 @@
 
           {/* CRM MEMBER ADD/EDIT MODAL */}
           {showMemberModal && (
-            <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4">
+            <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4">
               <form onSubmit={handleSaveMember} className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-[slideUp_0.3s_ease-out] border border-zinc-200">
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="text-lg font-bold text-zinc-800 text-left">
@@ -7125,7 +7275,7 @@
 
           {/* HARDWARE CONNECTION SETTINGS MODAL */}
           {showHardwareModal && (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4">
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 animate-[slideUp_0.3s_ease-out] border border-zinc-200 max-h-[90vh] overflow-y-auto hide-scrollbar">
                 <div className="flex justify-between items-center mb-6">
                   <div className="flex items-center gap-2.5">
@@ -7149,7 +7299,7 @@
 
           {/* QRIS ZOOM MODAL */}
           {qrisZoom && (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-900/90 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]" onClick={() => setQrisZoom(false)}>
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-900/90 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]" onClick={() => setQrisZoom(false)}>
               <div className="relative max-w-sm w-full bg-white rounded-3xl p-6 shadow-2xl flex flex-col items-center justify-center" onClick={e => e.stopPropagation()}>
                 <button className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-zinc-650 hover:bg-zinc-100 rounded-full transition" onClick={() => setQrisZoom(false)}>
                   <Icon name="x" size={20} />
@@ -7224,7 +7374,7 @@
             />
           )}
           {showShortcutModal && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 animate-[slideUp_0.3s_ease-out] border border-zinc-200 text-left">
                 <div className="flex justify-between items-center mb-6">
                   <div className="flex items-center gap-2.5">
@@ -7242,31 +7392,31 @@
                 </div>
 
                 <div className="space-y-2">
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F1' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                  <div onClick={() => executeShortcutAction('F1')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-sky-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'F1' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'F1' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Tampilkan Panduan Ini</span>
                     <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F1' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F1</kbd>
                   </div>
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F2' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                  <div onClick={() => executeShortcutAction('F2')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-sky-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'F2' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'F2' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Fokus Pencarian Produk</span>
                     <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F2' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F2</kbd>
                   </div>
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F4' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                  <div onClick={() => executeShortcutAction('F4')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-sky-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'F4' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'F4' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Tambah Diskon Transaksi</span>
                     <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F4' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F4</kbd>
                   </div>
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F7' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                  <div onClick={() => executeShortcutAction('F7')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-sky-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'F7' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'F7' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Bayar / Selesaikan Transaksi</span>
                     <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F7' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F7</kbd>
                   </div>
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F8' ? 'bg-rose-50 border border-rose-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                  <div onClick={() => executeShortcutAction('F8')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-rose-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'F8' ? 'bg-rose-50 border border-rose-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'F8' ? 'text-rose-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Bersihkan Keranjang Belanja</span>
-                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F8' ? 'bg-rose-500 text-white border-rose-600 scale-110' : 'bg-rose-50 border border-rose-200 text-rose-600'}`}>F8</kbd>
+                    <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F8' ? 'bg-rose-500 text-white border-rose-600 scale-110' : 'bg-rose-50 border border-rose-250 text-rose-600'}`}>F8</kbd>
                   </div>
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'F9' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
+                  <div onClick={() => executeShortcutAction('F9')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-sky-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'F9' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent border-b border-b-zinc-100'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'F9' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Fokus Pencarian Pelanggan (Member)</span>
                     <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'F9' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>F9</kbd>
                   </div>
-                  <div className={`flex justify-between items-center py-2 px-3 rounded-xl transition-all duration-200 ${activeShortcutKey === 'ESC' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent'}`}>
+                  <div onClick={() => executeShortcutAction('ESC')} className={`flex justify-between items-center py-2 px-3 rounded-xl cursor-pointer hover:bg-sky-50/70 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 ${activeShortcutKey === 'ESC' ? 'bg-sky-50 border border-sky-100 scale-[1.03] translate-x-1 shadow-sm font-semibold' : 'border border-transparent'}`}>
                     <span className={`text-xs ${activeShortcutKey === 'ESC' ? 'text-sky-600 font-bold' : 'text-zinc-700 font-semibold'}`}>Tutup / Batalkan Semua Modal</span>
                     <kbd className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono shadow-sm transition-all duration-200 ${activeShortcutKey === 'ESC' ? 'bg-sky-500 text-white border-sky-600 scale-110' : 'bg-zinc-150 border border-zinc-300'}`}>ESC</kbd>
                   </div>
@@ -7347,7 +7497,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[slideUp_0.3s_ease-out] flex flex-col max-h-[85vh]">
             <div className="px-6 py-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h3 className="text-xl font-bold text-zinc-800 text-left">Kelola Kategori</h3>
@@ -7454,9 +7604,9 @@
           text += `Dicetak: ${new Date().toLocaleString('id-ID')}\n`;
           text += `==================================\n`;
           text += `*Ringkasan Inventaris:*\n`;
-          text += `â€¢ Total Jenis Produk: ${activeProds.length}\n`;
-          text += `â€¢ Total Nilai Aset (Harga Jual): Rp ${activeProds.reduce((sum, p) => sum + ((p.price || 0) * (p.stock || 0)), 0).toLocaleString('id-ID')}\n`;
-          text += `â€¢ Total Nilai Modal (HPP): Rp ${activeProds.reduce((sum, p) => sum + ((p.cost || 0) * (p.stock || 0)), 0).toLocaleString('id-ID')}\n`;
+          text += `• Total Jenis Produk: ${activeProds.length}\n`;
+          text += `• Total Nilai Aset (Harga Jual): Rp ${activeProds.reduce((sum, p) => sum + ((p.price || 0) * (p.stock || 0)), 0).toLocaleString('id-ID')}\n`;
+          text += `• Total Nilai Modal (HPP): Rp ${activeProds.reduce((sum, p) => sum + ((p.cost || 0) * (p.stock || 0)), 0).toLocaleString('id-ID')}\n`;
           text += `==================================\n`;
           text += `*Daftar Produk (Maks 10 Teratas):*\n`;
           activeProds.slice(0, 10).forEach((p, i) => {
@@ -7823,7 +7973,7 @@
                           <div className="flex justify-between items-start mb-2">
                             <div>
                               <p className="font-semibold text-zinc-800">{prop.name}</p>
-                              <p className="text-xs text-zinc-500">Dari: {prop.proposedByName} â€¢ Rp {prop.price?.toLocaleString('id-ID') || 0}</p>
+                              <p className="text-xs text-zinc-500">Dari: {prop.proposedByName} • Rp {prop.price?.toLocaleString('id-ID') || 0}</p>
                             </div>
                             <div className="flex gap-1">
                               <button 
@@ -7949,7 +8099,7 @@
                     <p className="text-xs text-zinc-500 mb-0.5">Harga & Stok</p>
                     <div className="flex items-center gap-2">
                        <span className="font-semibold font-mono text-zinc-800">Rp {p.price.toLocaleString('id-ID')}</span>
-                       <span className="text-zinc-300">â€¢</span>
+                       <span className="text-zinc-300">•</span>
                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${p.stock <= 5 ? 'bg-rose-50 border-rose-100/60 text-rose-700' : 'bg-emerald-50 border-emerald-100/60 text-emerald-700'}`}>
                          <span className={`w-1 h-1 rounded-full ${p.stock <= 5 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'}`}></span>
                          {p.stock}
@@ -7990,7 +8140,7 @@
 
           {/* Form Modal */}
           {showForm && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scroll animate-[slideUp_0.3s_ease-out]">
                 <div className="sticky top-0 bg-white/90 backdrop-blur-md px-6 py-5 border-b border-zinc-100 flex justify-between items-center z-10">
                   <h3 className="text-xl font-bold text-zinc-800">{editProduct ? 'Edit Produk' : 'Tambah Produk'}</h3>
@@ -8496,7 +8646,7 @@
       const [reason, setReason] = useState('');
       if (!isOpen) return null;
       return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-zinc-950/60 backdrop-blur-md z-[60] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 text-left border border-zinc-150 animate-[scaleIn_0.2s_ease-out]">
             <h3 className="text-base font-bold text-zinc-900 mb-2">{title || 'Alasan Pengajuan'}</h3>
             <p className="text-xs text-zinc-500 mb-4">Aksi modifikasi laporan oleh Admin memerlukan persetujuan dari Owner. Silakan tulis deskripsi/alasan pengajuan Anda.</p>
@@ -8811,8 +8961,8 @@
         text += `Dicetak: ${new Date().toLocaleString('id-ID')}\n`;
         text += `==================================\n`;
         text += `*Ringkasan Laporan:*\n`;
-        text += `â€¢ Total Pendapatan: Rp ${totalSales.toLocaleString('id-ID')}\n`;
-        text += `â€¢ Jumlah Transaksi: ${count} Nota\n`;
+        text += `• Total Pendapatan: Rp ${totalSales.toLocaleString('id-ID')}\n`;
+        text += `• Jumlah Transaksi: ${count} Nota\n`;
         text += `==================================\n`;
         text += `*5 Transaksi Terakhir:*\n`;
         filteredTx.slice(0, 5).forEach((t, i) => {
@@ -9382,7 +9532,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out]">
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 text-left">
               <h3 className="text-lg font-bold text-zinc-800">{shift ? 'Edit Shift' : 'Tambah Shift'}</h3>
@@ -9442,7 +9592,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out]">
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 text-left">
               <h3 className="text-lg font-bold text-zinc-800">Tutup Shift</h3>
@@ -9513,7 +9663,7 @@
         onConfirm(numPrice);
       };
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-[slideUp_0.3s_ease-out]">
             <div className="px-6 py-5 border-b border-zinc-100 bg-zinc-50/50 text-left">
               <h3 className="text-lg font-bold text-zinc-800">Masukkan Harga Jual</h3>
@@ -9597,6 +9747,51 @@
         }
 
         const db = getDB();
+
+        // Check if the query is a question/information request rather than an execution command
+        const isQuestion = text.includes('?') || text.includes('cara') || text.includes('bagaimana') || text.includes('apa itu') || text.includes('maksud') || text.includes('tujuan') || text.includes('jelaskan') || text.includes('tutorial') || text.includes('help') || text.includes('bantuan');
+
+        if (isQuestion) {
+          if (text.includes('panik') || text.includes('panic') || text.includes('darurat') || text.includes('kalkulator')) {
+            return "Mode Panik (Kalkulator Darurat) berfungsi untuk menyamarkan layar kasir Anda secara instan demi keamanan.\n\n- **Cara Masuk**: Tekan tombol **Ctrl + Shift + P** atau klik logo **Smile POS** sebanyak 2 kali di header secara cepat.\n- **Cara Keluar**: Ketik angka **911** lalu tekan tombol **=** pada kalkulator darurat untuk kembali.\n\n*Untuk langsung masuk Mode Panik, ketik perintah: **'masuk mode panik'**.*";
+          }
+          if (text.includes('tutup shift') || text.includes('buka shift') || text.includes('shift')) {
+            return "Buka/Tutup Shift adalah proses untuk mencatat kas awal dan kas akhir di laci kasir pada setiap sesi kerja. Ini membantu mengaudit selisih kas secara akurat.\n\n- **Buka Shift**: Masukkan kas awal/modal sebelum berjualan.\n- **Tutup Shift**: Hitung uang fisik di laci dan simpan laporan shift di akhir sesi.\n\n*Untuk langsung melakukan Tutup Shift, ketik perintah: **'jalankan tutup shift'**.*";
+          }
+          if (text.includes('sinkron') || text.includes('sync') || text.includes('singkron') || text.includes('database') || text.includes('supabase')) {
+            return "Sinkronisasi Database berfungsi untuk mengunggah data transaksi lokal Anda ke database cloud Supabase secara aman agar data tidak hilang.\n\n*Untuk membuka jendela sinkronisasi cloud secara langsung, ketik perintah: **'sinkron database'**.*";
+          }
+          if (text.includes('keranjang') || text.includes('cart')) {
+            return "Keranjang transaksi kasir menyimpan item belanja pelanggan sebelum dibayar.\n\n- Untuk menambah item: pilih produk dari daftar.\n- Untuk menghapus semua item sekaligus: ketik perintah **'kosongkan keranjang'**.";
+          }
+          if (text.includes('kunci') || text.includes('lock')) {
+            return "Kunci Layar mengamankan sesi kasir aktif Anda dari akses yang tidak sah saat Anda meninggalkan perangkat.\n\n*Untuk langsung mengunci layar, ketik perintah: **'kunci layar'**.*";
+          }
+          if (text.includes('laporan') || text.includes('report') || text.includes('analitik') || text.includes('omset') || text.includes('untung') || text.includes('laba')) {
+            return "Halaman Laporan menyajikan visualisasi analitik omset, keuntungan, dan riwayat transaksi.\n\n- **Akses**: Masuk ke menu Laporan di bilah navigasi kiri.\n- **Shortcut**: Ketik **'buka laporan'** untuk langsung dialihkan.\n\n*Untuk melihat ringkasan omset penjualan hari ini secara instan, ketik perintah: **'omset hari ini'**.*";
+          }
+          if (text.includes('produk') || text.includes('barang') || text.includes('stok') || text.includes('stock')) {
+            if (text.includes('menipis') || text.includes('habis') || text.includes('kritis')) {
+              return "Peringatan Stok Menipis:\n1. Anda dapat memantau stok kritis di halaman POS atau dashboard.\n2. Segera masuk ke menu **Manajemen Produk** untuk melihat batas minimum stok.\n3. Buat pesanan pengadaan baru di menu **Pembelian**.\n\n*Untuk melihat daftar 5 produk stok paling kritis saat ini, ketik perintah: **'stok menipis'**.*";
+            }
+            return "Manajemen Produk digunakan untuk mengelola data barang, kategori, harga jual, modal, dan batas minimum stok.\n\n- **Shortcut**: Ketik **'buka produk'** untuk langsung ke menu produk.";
+          }
+          if (text.includes('kasir') || text.includes('pos')) {
+            return "Kasir POS adalah modul transaksi utama untuk menginput penjualan, memindai barcode, dan memproses pembayaran (Tunai, QRIS, Transfer, Hutang).\n\n- **Shortcut**: Ketik **'buka kasir'** untuk langsung ke menu kasir.";
+          }
+          if (text.includes('pembelian') || text.includes('pengadaan') || text.includes('beli') || text.includes('purchases')) {
+            return "Modul Pembelian digunakan untuk mencatat pengadaan stok produk baru dari supplier.\n\n- **Shortcut**: Ketik **'buka pembelian'** untuk membuka menu pengadaan.";
+          }
+          if (text.includes('user') || text.includes('akun') || text.includes('karyawan')) {
+            return "Manajemen Akun Pengguna memungkinkan Anda mengelola data karyawan, hak akses (role), dan status aktif akun.\n\n- **Shortcut**: Ketik **'buka akun'** untuk membuka menu manajemen user.";
+          }
+          if (text.includes('printer') || text.includes('cetak') || text.includes('struk') || text.includes('thermal')) {
+            return "Untuk menghubungkan printer struk:\n1. Klik ikon Pengaturan Hardware (ikon printer) di bar navigasi kanan atas.\n2. Pilih jenis koneksi: Bluetooth, USB, atau LAN/Wi-Fi.\n3. Nyalakan printer, lalu klik 'Cari Perangkat' atau 'Hubungkan'.\n4. Lakukan 'Test Print' untuk memverifikasi. Jika bermasalah, pastikan peramban mendapat izin akses perangkat.";
+          }
+          if (text.includes('scanner') || text.includes('barcode') || text.includes('scan')) {
+            return "Smile POS mendukung 2 jenis scanner:\n1. Kamera HP/Webcam: Digunakan langsung dengan menekan tombol Scan di kolom pencarian atau saat pembayaran.\n2. Scanner Fisik (USB/Bluetooth): Scanner Anda bertindak sebagai keyboard input. Cukup arahkan kursor ke kolom pencarian produk lalu scan barcode produk. Sistem juga menangkap scan barcode secara global jika dideteksi ketikan cepat (<35ms).";
+          }
+        }
 
         // 1. ACTION COMMANDS
         if (text.includes('mode panik') || text.includes('darurat')) {
@@ -9724,7 +9919,7 @@
           const botMsg = { id: Date.now() + 1, sender: 'bot', text: replyText, timestamp: new Date() };
           setIsTyping(false);
           setMessages(prev => [...prev, botMsg]);
-        }, 1000);
+        }, 300);
       };
 
       return (
@@ -9849,7 +10044,7 @@
         }
       };
       return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm animate-[fadeIn_0.2s]">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-md animate-[fadeIn_0.2s]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-[slideUp_0.3s]">
             <div className="px-6 py-5 border-b border-rose-100 bg-rose-50/80 flex items-center gap-3">
               <div className="w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -9916,7 +10111,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[slideUp_0.3s_ease-out]">
             <div className="px-6 py-5 border-b border-zinc-100 flex justify-between items-center bg-sky-50/50">
               <div className="text-left">
@@ -10337,7 +10532,7 @@
       const [selectedImage, setSelectedImage] = useState(null);
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-xs animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden animate-[scaleIn_0.2s_ease-out] border border-zinc-200 flex flex-col max-h-[85vh]">
             {/* Header */}
             <div className="px-6 py-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50 flex-shrink-0">
@@ -10442,12 +10637,12 @@
 
             {/* Sub-modal zoom foto */}
             {selectedImage && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-xs animate-[fadeIn_0.2s_ease-out]" onClick={() => setSelectedImage(null)}>
+              <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]" onClick={() => setSelectedImage(null)}>
                 <div className="relative max-w-md w-full bg-zinc-950 rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl p-2 animate-[scaleIn_0.2s_ease-out]" onClick={e => e.stopPropagation()}>
                   <img src={selectedImage} className="w-full h-auto rounded-2xl" alt="Foto Login Zoomed" />
                   <button 
                     onClick={() => setSelectedImage(null)}
-                    className="absolute top-4 right-4 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition"
+                    className="absolute top-4 right-4 p-2 bg-zinc-950/60 hover:bg-black/80 rounded-full text-white transition"
                   >
                     <Icon name="x" size={16} />
                   </button>
@@ -10897,7 +11092,7 @@
           </div>
 
           {showForm && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s]">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s]">
                 <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
                   <h3 className="font-bold text-zinc-855 text-lg flex items-center gap-2">
@@ -11016,7 +11211,7 @@
           )}
 
           {editingPurchase && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s]">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s]">
                 <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
                   <h3 className="font-bold text-zinc-855 text-lg flex items-center gap-2">
@@ -11141,7 +11336,7 @@
           )}
 
           {showApproveModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s]">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-[scaleIn_0.2s]">
                 <div className="p-5 border-b border-emerald-100 bg-emerald-50/50 flex justify-between items-center">
                   <h3 className="font-bold text-emerald-900 text-base flex items-center gap-2">
@@ -11199,7 +11394,7 @@
           )}
 
           {showRejectModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s]">
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-[scaleIn_0.2s]">
                 <div className="p-5 border-b border-rose-100 bg-rose-50/50 flex justify-between items-center">
                   <h3 className="font-bold text-rose-900 text-base flex items-center gap-2">
@@ -11318,7 +11513,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out] border border-zinc-200">
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <div>
@@ -11503,7 +11698,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/60 backdrop-blur-md p-4">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out] border border-zinc-200">
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <div>
@@ -11615,7 +11810,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out]">
             <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h3 className="text-lg font-bold text-zinc-800">{user ? 'Edit Pengguna' : 'Tambah Pengguna'}</h3>
@@ -11692,7 +11887,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-900/40 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-950/45 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[slideUp_0.3s_ease-out] border border-zinc-200">
             <div className="px-6 py-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h3 className="text-xl font-bold text-zinc-800">Sinkronisasi Cloud</h3>
@@ -16549,8 +16744,8 @@
                     
                     <div className="bg-zinc-50 border border-zinc-150 rounded-2xl p-4 text-[10px] text-zinc-500 space-y-1">
                       <p className="font-bold">Potongan BPJS Otomatis:</p>
-                      <p>â€¢ BPJS Kesehatan: 1% Gaji Pokok</p>
-                      <p>â€¢ BPJS Ketenagakerjaan: 2% Gaji Pokok</p>
+                      <p>• BPJS Kesehatan: 1% Gaji Pokok</p>
+                      <p>• BPJS Ketenagakerjaan: 2% Gaji Pokok</p>
                     </div>
 
                     <button onClick={handleCalculatePayroll} className="w-full py-2.5 bg-sky-600 text-white rounded-xl font-bold text-xs hover:bg-sky-700 transition shadow-sm">Kalkulasi Gaji</button>
@@ -17845,7 +18040,7 @@
               </div>
             )}
             {editingGoodsReceipt && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/40 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/45 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
                 <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.2s_ease-out]">
                   <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
                     <h3 className="font-bold text-zinc-800 text-base">Edit Log Penerimaan Barang</h3>
@@ -18166,13 +18361,13 @@
                 <span className="px-2.5 py-0.5 rounded-lg bg-sky-500 text-white font-bold text-[10px] uppercase">
                   Workspace
                 </span>
-                <span className="text-xs text-zinc-400">â€¢ Logged as {app.user?.roleLabel || 'Karyawan'}</span>
+                <span className="text-xs text-zinc-400">• Logged as {app.user?.roleLabel || 'Karyawan'}</span>
               </div>
               <h2 className="text-xl font-bold mt-1.5">{app.user?.roleLabel || 'Workspace Karyawan'}</h2>
               <p className="text-xs text-zinc-400 mt-1">Akses eksklusif pengelolaan data internal Smile POS divisi administrasi.</p>
             </div>
             
-            <div className="flex items-center gap-3 bg-zinc-700/40 p-3 rounded-2xl border border-zinc-650 backdrop-blur-sm">
+            <div className="flex items-center gap-3 bg-zinc-700/40 p-3 rounded-2xl border border-zinc-650 backdrop-blur-md">
               <div className="w-10 h-10 bg-sky-600 text-white font-bold rounded-xl flex items-center justify-center text-sm shadow-inner uppercase">
                 {app.user?.name?.substring(0,2)}
               </div>
@@ -18596,7 +18791,7 @@
         <div className="flex items-center justify-center h-full">
           <div className="w-full max-w-md bg-white rounded-3xl shadow-lg border border-zinc-200 overflow-hidden">
             <div className="bg-sky-600 p-6 text-center text-white">
-              <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-sm">
+              <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-md">
                 <Icon name="clock" size={28} color="white" />
               </div>
               <h2 className="text-xl font-bold">Buka Shift</h2>
@@ -18909,7 +19104,7 @@
       };
 
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out] no-print">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-md animate-[fadeIn_0.2s_ease-out] no-print">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-[scaleIn_0.3s_ease-out] border border-zinc-200">
             <div className="p-6 bg-emerald-50 text-center text-emerald-800 border-b border-emerald-100">
               <div className="w-16 h-16 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-500/20">
