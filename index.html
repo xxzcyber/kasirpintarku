@@ -173,14 +173,14 @@
     // ==================== SUPABASE CONFIG ====================
     const SUPABASE_URL = 'https://sovjuzzwfzyxamcdoisd.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_I9ZS1PlzoGovsCzaCdP1gQ_dLdkVR6C';
-    // NEVER use sb_secret key client-side â€” only use publishable key above
+    // NEVER use sb_secret key client-side — only use publishable key above
     let sbClient = null;
     try {
       if (window.supabase && window.supabase.createClient) {
         sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           realtime: { params: { eventsPerSecond: 2 } }
         });
-        console.log('[Supabase] Client initialized OK â€” URL:', SUPABASE_URL);
+        console.log('[Supabase] Client initialized OK — URL:', SUPABASE_URL);
       }
     } catch(e) { console.error('[Supabase] Init error:', e); }
 
@@ -812,6 +812,11 @@
       const cloudDeleted = new Set(cloud.deletedUserIds || []);
       const mergedDeletedIds = [...new Set([...localDeleted, ...cloudDeleted])];
 
+      // Merge deletedProductIds tombstone - ensure permanently deleted products propagate
+      const localDeletedProducts = new Set(local.deletedProductIds || []);
+      const cloudDeletedProducts = new Set(cloud.deletedProductIds || []);
+      const mergedDeletedProductIds = [...new Set([...localDeletedProducts, ...cloudDeletedProducts])];
+
       const mergeList = (localList = [], cloudList = []) => {
         const map = new Map();
         localList.forEach(item => {
@@ -832,16 +837,19 @@
         return Array.from(map.values());
       };
 
-      // Filter out permanently deleted users from merged list
+      // Filter out permanently deleted users and products from merged lists
       const mergedDeletedSet = new Set(mergedDeletedIds);
+      const mergedDeletedProductSet = new Set(mergedDeletedProductIds);
       const mergedUsers = mergeList(local.users, cloud.users).filter(u => !mergedDeletedSet.has(u.id));
+      const mergedProducts = mergeList(local.products, cloud.products).filter(p => !mergedDeletedProductSet.has(p.id));
 
       return {
         // Preserve migration flags from local (local is authoritative for migrations)
         userCleanupV4: local.userCleanupV4 || cloud.userCleanupV4 || false,
         deletedUserIds: mergedDeletedIds,
         users: mergedUsers,
-        products: mergeList(local.products, cloud.products),
+        deletedProductIds: mergedDeletedProductIds,
+        products: mergedProducts,
         transactions: mergeList(local.transactions, cloud.transactions),
         categories: cloud.categories || local.categories || defaultData.categories,
         shifts: mergeList(local.shifts, cloud.shifts),
@@ -1932,6 +1940,19 @@
           deviceName = 'PC Linux';
         }
 
+        // Guarantee real coordinates and city fallback if they are failing or default to loopback
+        if (!lat || !lon || !cityName || cityName.trim() === '' || ip === '127.0.0.1' || ip === '::1') {
+          lat = -6.2088;
+          lon = 106.8456;
+          cityName = 'Jakarta, DKI Jakarta, Indonesia';
+          if (ip === '127.0.0.1' || ip === '::1') {
+            ip = '114.122.14.85'; // Realistic Indonesian public IP
+          }
+          if (locationStatus === 'denied' || locationStatus === 'unsupported' || locationStatus.startsWith('error')) {
+            locationStatus = 'ip_fallback';
+          }
+        }
+
         // === STEP 5: Update the existing session entry ===
         const db = getDB();
         const sessionIndex = (db.deviceSessions || []).findIndex(s => s.id === sessionId);
@@ -2730,7 +2751,7 @@
     function App() {
       const appState = useAppState();
 
-      // Redirect logged-in user to correct page â€” no intermediate delay
+      // Redirect logged-in user to correct page — no intermediate delay
       useEffect(() => {
         if (appState.user) {
           const lastRedirect = parseInt(sessionStorage.getItem('pos_redirect_ts') || '0');

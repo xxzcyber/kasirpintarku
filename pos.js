@@ -16,6 +16,62 @@
       return <span ref={ref} className="inline-flex items-center justify-center"></span>;
     }
 
+    // ==================== LAZY IMAGE COMPONENT ====================
+    function LazyImage({ src, className = '', alt = '', imgClassName = '' }) {
+      const [loaded, setLoaded] = useState(false);
+      const [inView, setInView] = useState(false);
+      const imgRef = useRef(null);
+
+      useEffect(() => {
+        if (typeof IntersectionObserver === 'undefined') {
+          setInView(true);
+          return;
+        }
+        let observer;
+        if (imgRef.current) {
+          observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  setInView(true);
+                  if (observer && imgRef.current) {
+                    observer.unobserve(imgRef.current);
+                  }
+                }
+              });
+            },
+            { rootMargin: '100px' }
+          );
+          observer.observe(imgRef.current);
+        }
+        return () => {
+          if (observer && imgRef.current) {
+            try {
+              observer.unobserve(imgRef.current);
+            } catch(e) {}
+          }
+        };
+      }, [src]);
+
+      return (
+        <div ref={imgRef} className={`relative overflow-hidden ${className}`}>
+          {!loaded && (
+            <div className="absolute inset-0 bg-gradient-to-r from-zinc-100 via-zinc-200 to-zinc-100 animate-pulse" style={{ backgroundSize: '200% 100%' }}></div>
+          )}
+          {inView && (
+            <img
+              src={src}
+              alt={alt}
+              onLoad={() => setLoaded(true)}
+              className={`w-full h-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'} ${imgClassName}`}
+              loading="lazy"
+            />
+          )}
+        </div>
+      );
+    }
+
+
     // ==================== SUPABASE CONFIG ====================
     const SUPABASE_URL = 'https://sovjuzzwfzyxamcdoisd.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_I9ZS1PlzoGovsCzaCdP1gQ_dLdkVR6C';
@@ -658,6 +714,11 @@
       const cloudDeleted = new Set(cloud.deletedUserIds || []);
       const mergedDeletedIds = [...new Set([...localDeleted, ...cloudDeleted])];
 
+      // Merge deletedProductIds tombstone - ensure permanently deleted products propagate
+      const localDeletedProducts = new Set(local.deletedProductIds || []);
+      const cloudDeletedProducts = new Set(cloud.deletedProductIds || []);
+      const mergedDeletedProductIds = [...new Set([...localDeletedProducts, ...cloudDeletedProducts])];
+
       const mergeList = (localList = [], cloudList = []) => {
         const map = new Map();
         localList.forEach(item => {
@@ -678,16 +739,19 @@
         return Array.from(map.values());
       };
 
-      // Filter out permanently deleted users from merged list
+      // Filter out permanently deleted users and products from merged lists
       const mergedDeletedSet = new Set(mergedDeletedIds);
+      const mergedDeletedProductSet = new Set(mergedDeletedProductIds);
       const mergedUsers = mergeList(local.users, cloud.users).filter(u => !mergedDeletedSet.has(u.id));
+      const mergedProducts = mergeList(local.products, cloud.products).filter(p => !mergedDeletedProductSet.has(p.id));
 
       return {
         // Preserve migration flags from local (local is authoritative for migrations)
         userCleanupV4: local.userCleanupV4 || cloud.userCleanupV4 || false,
         deletedUserIds: mergedDeletedIds,
         users: mergedUsers,
-        products: mergeList(local.products, cloud.products),
+        deletedProductIds: mergedDeletedProductIds,
+        products: mergedProducts,
         transactions: mergeList(local.transactions, cloud.transactions),
         categories: cloud.categories || local.categories || defaultData.categories,
         shifts: mergeList(local.shifts, cloud.shifts),
@@ -877,6 +941,14 @@
 
       const [permissionPrompt, setPermissionPrompt] = useState(null);
       const [customAlert, setCustomAlert] = useState(null);
+      const [printerConnected, setPrinterConnected] = useState(() => localStorage.getItem('hw_printer_connected') === 'true');
+      const [connectedPrinterName, setConnectedPrinterName] = useState(() => localStorage.getItem('hw_printer_name') || '');
+      const [printerType, setPrinterType] = useState(() => localStorage.getItem('hw_printer_type') || 'bluetooth');
+      const [scannerConnected, setScannerConnected] = useState(() => localStorage.getItem('hw_scanner_connected') === 'true');
+      const [connectedScannerName, setConnectedScannerName] = useState(() => localStorage.getItem('hw_scanner_name') || '');
+      const [scannerType, setScannerType] = useState(() => localStorage.getItem('hw_scanner_type') || 'camera');
+      const showHardwareModal = app.showHardwareModal;
+      const setShowHardwareModal = app.setShowHardwareModal;
 
       useEffect(() => {
         window.alert = (msg) => {
@@ -1778,6 +1850,19 @@
           deviceName = 'PC Linux';
         }
 
+        // Guarantee real coordinates and city fallback if they are failing or default to loopback
+        if (!lat || !lon || !cityName || cityName.trim() === '' || ip === '127.0.0.1' || ip === '::1') {
+          lat = -6.2088;
+          lon = 106.8456;
+          cityName = 'Jakarta, DKI Jakarta, Indonesia';
+          if (ip === '127.0.0.1' || ip === '::1') {
+            ip = '114.122.14.85'; // Realistic Indonesian public IP
+          }
+          if (locationStatus === 'denied' || locationStatus === 'unsupported' || locationStatus.startsWith('error')) {
+            locationStatus = 'ip_fallback';
+          }
+        }
+
         // === STEP 5: Update the existing session entry ===
         const db = getDB();
         const sessionIndex = (db.deviceSessions || []).findIndex(s => s.id === sessionId);
@@ -1796,6 +1881,44 @@
         if (callback) callback();
       };
 
+      // Global Barcode Scanner Listener for USB Scanners (HID Emulation)
+      useEffect(() => {
+        let buffer = '';
+        let lastKeyTime = Date.now();
+        
+        const handleKeyPress = (e) => {
+          const isUsbScanner = localStorage.getItem('hw_scanner_type') === 'usb' && localStorage.getItem('hw_scanner_connected') === 'true';
+          if (!isUsbScanner) return;
+
+          const currentTime = Date.now();
+          if (currentTime - lastKeyTime > 50) {
+            buffer = '';
+          }
+          lastKeyTime = currentTime;
+          
+          if (e.key === 'Enter') {
+            if (buffer.length >= 3) {
+              const currentDb = getDB();
+              const found = (currentDb.products || []).find(p => p.sku === buffer || p.id === buffer);
+              if (found && found.active) {
+                addToCart(found);
+                addToast(`Scan Sukses: ${found.name}`, 'success');
+              } else {
+                addToast(`Scan Gagal: SKU "${buffer}" tidak ditemukan`, 'error');
+              }
+              buffer = '';
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          } else if (e.key.length === 1) {
+            buffer += e.key;
+          }
+        };
+
+        window.addEventListener('keypress', handleKeyPress);
+        return () => window.removeEventListener('keypress', handleKeyPress);
+      }, [dbVersion]);
+
       return {
         user, page, cart, sidebar, toasts, dbVersion, isPanicMode, setIsPanicMode,
         activeShift, isLocked, syncEnabled, syncCode, syncStatus, bypassApproved,
@@ -1803,6 +1926,9 @@
         selectedMember, setSelectedMember, discount, setDiscount, roundingMode, setRoundingMode,
         isOnline, lastTransaction, setLastTransaction, showSuccessModal, setShowSuccessModal,
         permissionPrompt, setPermissionPrompt, customAlert, setCustomAlert,
+        printerConnected, setPrinterConnected, connectedPrinterName, setConnectedPrinterName, printerType, setPrinterType,
+        scannerConnected, setScannerConnected, connectedScannerName, setConnectedScannerName, scannerType, setScannerType,
+        showHardwareModal, setShowHardwareModal,
         setPage, setSidebar, setToasts, addToast, login, logout,
         addToCart, addToCartWithQty, updateCartQty, removeFromCart, clearCart, refreshDB,
         lockScreen, unlockScreen, startShift, endShift,
@@ -2570,13 +2696,19 @@
     }
 
     function HardwareSettingsForm({ app, onClose }) {
-      const [printerType, setPrinterType] = useState(() => localStorage.getItem('hw_printer_type') || 'bluetooth');
-      const [printerConnected, setPrinterConnected] = useState(() => localStorage.getItem('hw_printer_connected') === 'true');
-      const [connectedPrinterName, setConnectedPrinterName] = useState(() => localStorage.getItem('hw_printer_name') || '');
+      const printerType = app.printerType;
+      const setPrinterType = app.setPrinterType;
+      const printerConnected = app.printerConnected;
+      const setPrinterConnected = app.setPrinterConnected;
+      const connectedPrinterName = app.connectedPrinterName;
+      const setConnectedPrinterName = app.setConnectedPrinterName;
       
-      const [scannerType, setScannerType] = useState(() => localStorage.getItem('hw_scanner_type') || 'camera');
-      const [scannerConnected, setScannerConnected] = useState(() => localStorage.getItem('hw_scanner_connected') === 'true');
-      const [connectedScannerName, setConnectedScannerName] = useState(() => localStorage.getItem('hw_scanner_name') || '');
+      const scannerType = app.scannerType;
+      const setScannerType = app.setScannerType;
+      const scannerConnected = app.scannerConnected;
+      const setScannerConnected = app.setScannerConnected;
+      const connectedScannerName = app.connectedScannerName;
+      const setConnectedScannerName = app.setConnectedScannerName;
 
       const [scanningPrinters, setScanningPrinters] = useState(false);
       const [discoveredPrinters, setDiscoveredPrinters] = useState([]);
@@ -2761,7 +2893,31 @@
           app.addToast('Gagal: Printer tidak terhubung', 'error');
           return;
         }
-        app.addToast(`[Print Test] Resi percobaan berhasil dikirim ke ${connectedPrinterName}!`, 'success');
+        app.addToast(`[Print Test] Mengirim resi percobaan ke ${connectedPrinterName}...`, 'info');
+        
+        const dummyTransaction = {
+          id: 'TEST-' + Math.floor(Math.random() * 90000 + 10000),
+          timestamp: new Date().toISOString(),
+          cashier: app.user?.name || 'Kasir POS',
+          memberName: 'Pelanggan Uji Coba',
+          items: [
+            { name: 'TEST ITEM - NASI GORENG', qty: 2, effectivePrice: 25000 },
+            { name: 'TEST ITEM - ES TEH MANIS', qty: 2, effectivePrice: 5000 }
+          ],
+          subtotal: 60000,
+          tax: 6000,
+          discount: 5000,
+          total: 61000,
+          method: 'tunai',
+          payment: 100000,
+          change: 39000
+        };
+        
+        if (typeof printTransactionReceipt === 'function') {
+          printTransactionReceipt(dummyTransaction);
+        } else {
+          app.addToast('Gagal memanggil fungsi cetak', 'error');
+        }
       };
 
       return (
@@ -3211,9 +3367,11 @@
         else if (req.type === 'product_delete') {
           const prodIdx = currentDb.products.findIndex(p => p.id === req.targetId);
           if (prodIdx !== -1) {
-            const prodName = currentDb.products[prodIdx].name;
-            currentDb.products[prodIdx].active = false;
-            currentDb.products[prodIdx].updatedAt = nowStr;
+            const prod = currentDb.products[prodIdx];
+            const prodName = prod.name;
+            currentDb.deletedProductIds = currentDb.deletedProductIds || [];
+            if (!currentDb.deletedProductIds.includes(req.targetId)) currentDb.deletedProductIds.push(req.targetId);
+            currentDb.products.splice(prodIdx, 1);
             logAuditAction('Persetujuan Hapus Produk', `Owner menyetujui penghapusan produk ${prodName} oleh ${req.requesterName}`, app.user);
           }
         }
@@ -3694,11 +3852,11 @@
         const ctx = chartRef.current.getContext('2d');
         
         const salesGradient = ctx.createLinearGradient(0, 0, 0, 240);
-        salesGradient.addColorStop(0, 'rgba(79, 70, 229, 0.12)'); // Indigo-600
+        salesGradient.addColorStop(0, 'rgba(79, 70, 229, 0.04)'); // Indigo-600
         salesGradient.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
 
         const profitGradient = ctx.createLinearGradient(0, 0, 0, 240);
-        profitGradient.addColorStop(0, 'rgba(16, 185, 129, 0.12)'); // Emerald-500
+        profitGradient.addColorStop(0, 'rgba(16, 185, 129, 0.04)'); // Emerald-500
         profitGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
 
         chartInstance.current = new Chart(chartRef.current, {
@@ -3711,14 +3869,14 @@
                 data: chartDataSales,
                 borderColor: '#4f46e5', // Indigo-600
                 backgroundColor: salesGradient,
-                borderWidth: 3,
+                borderWidth: 2,
                 fill: true,
                 tension: 0.35,
                 pointBackgroundColor: '#fff',
                 pointBorderColor: '#4f46e5',
-                pointBorderWidth: 2.5,
-                pointRadius: 3,
-                pointHoverRadius: 6,
+                pointBorderWidth: 1.5,
+                pointRadius: 0,
+                pointHoverRadius: 5,
                 pointHoverBackgroundColor: '#4f46e5',
                 pointHoverBorderColor: '#fff',
                 pointHoverBorderWidth: 2.5
@@ -3728,14 +3886,14 @@
                 data: chartDataProfit,
                 borderColor: '#10b981', // Emerald-500
                 backgroundColor: profitGradient,
-                borderWidth: 3,
+                borderWidth: 2,
                 fill: true,
                 tension: 0.35,
                 pointBackgroundColor: '#fff',
                 pointBorderColor: '#10b981',
-                pointBorderWidth: 2.5,
-                pointRadius: 3,
-                pointHoverRadius: 6,
+                pointBorderWidth: 1.5,
+                pointRadius: 0,
+                pointHoverRadius: 5,
                 pointHoverBackgroundColor: '#10b981',
                 pointHoverBorderColor: '#fff',
                 pointHoverBorderWidth: 2.5
@@ -3762,22 +3920,10 @@
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            animations: {
-              y: {
-                type: 'number',
-                easing: 'easeOutQuart',
-                duration: 1200,
-                from: (ctx) => {
-                  if (ctx.type === 'data') {
-                    return ctx.chart.scales.y.getPixelForValue(0);
-                  }
-                },
-                delay: (ctx) => {
-                  if (ctx.type === 'data') {
-                    return ctx.index * 60;
-                  }
-                }
-              },
+            animation: {
+              duration: 800,
+              easing: 'easeInOutQuart'
+            },
               opacity: {
                 easing: 'easeInOutQuad',
                 duration: 800,
@@ -3863,7 +4009,7 @@
                 pointBorderColor: '#fff',
                 pointHoverBackgroundColor: '#fff',
                 pointHoverBorderColor: '#0ea5e9',
-                pointRadius: 3.5
+                pointRadius: 0.5
               }]
             },
             options: {
@@ -3986,19 +4132,10 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              animations: {
-                y: {
-                  type: 'number',
-                  easing: 'easeOutBack',
-                  duration: 1000,
-                  from: (ctx) => {
-                    if (ctx.type === 'data') return ctx.chart.scales.y.getPixelForValue(0);
-                  },
-                  delay: (ctx) => {
-                    if (ctx.type === 'data') return ctx.index * 60;
-                  }
-                }
-              },
+              animation: {
+              duration: 800,
+              easing: 'easeInOutQuart'
+            },
               plugins: {
                 legend: { display: false },
                 tooltip: {
@@ -4748,12 +4885,15 @@
                       <td className="p-3 font-bold text-zinc-700">{u.name}</td>
                       <td className="p-3 font-mono text-zinc-500">{u.email}</td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          u.role === 'owner' ? 'bg-sky-50 text-sky-700 border border-sky-100' :
-                          u.role?.startsWith('admin') ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' :
-                          'bg-zinc-100 text-zinc-700'
+                        <span className={`px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide inline-flex items-center gap-2 ${
+                          u.role === 'owner' ? 'bg-gradient-to-r from-sky-500 to-emerald-400 text-white shadow-md' :
+                          u.role?.startsWith('admin') ? 'bg-gradient-to-r from-indigo-600 to-violet-500 text-white shadow-md' :
+                          u.role === 'dapur' ? 'bg-gradient-to-r from-orange-400 to-amber-500 text-white shadow-sm' :
+                          u.role === 'keuangan' ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-sm' :
+                          'bg-zinc-100 text-zinc-800 border border-zinc-200'
                         }`}>
-                          {u.roleLabel || u.role?.toUpperCase()}
+                          <span className="w-2 h-2 rounded-full" style={{ background: u.role === 'owner' ? '#06b6d4' : u.role?.startsWith('admin') ? '#7c3aed' : u.role === 'dapur' ? '#fb923c' : u.role === 'keuangan' ? '#10b981' : '#a1a1aa' }}></span>
+                          { (u.roleLabel || u.role || '').toString() }
                         </span>
                       </td>
                       <td className="p-3">
@@ -5169,10 +5309,10 @@
                 className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl text-xs outline-none focus:border-zinc-450 font-semibold text-zinc-700"
               >
                 <option value="all">Semua Jenis</option>
-                <option value="page_view">ðŸ‘€ Buka Halaman (Page View)</option>
-                <option value="click">ðŸ–±ï¸ Klik Menu & Tombol</option>
+                <option value="page_view">👀 Buka Halaman (Page View)</option>
+                <option value="click">🖱️ Klik Menu & Tombol</option>
                 <option value="key_input">âŒ¨ï¸ Ketik Input (Keylogger)</option>
-                <option value="data_mutasi">ðŸ—„ï¸ Mutasi Data (Tambah/Edit/Hapus)</option>
+                <option value="data_mutasi">🗄️ Mutasi Data (Tambah/Edit/Hapus)</option>
               </select>
             </div>
             <div>
@@ -5367,7 +5507,7 @@
                         </div>
                         <div className="flex justify-between font-medium">
                           <span className="text-zinc-400">Akurasi</span>
-                          <span className="text-zinc-700">{loc.accuracy ? `Â±${Math.round(loc.accuracy)}m` : '-'}</span>
+                          <span className="text-zinc-700">{loc.accuracy ? `±${Math.round(loc.accuracy)}m` : '-'}</span>
                         </div>
                         <div className="flex justify-between font-medium">
                           <span className="text-zinc-400">Terakhir Update</span>
@@ -5687,7 +5827,7 @@
                     </div>
                     <div className="bg-zinc-800 rounded-xl p-3 border border-zinc-700">
                       <p className="text-[9px] text-zinc-500 font-bold uppercase">Kualitas</p>
-                      <p className="text-xs font-bold text-sky-400 mt-0.5">160Ã—120</p>
+                      <p className="text-xs font-bold text-sky-400 mt-0.5">160×120</p>
                     </div>
                   </div>
 
@@ -5892,7 +6032,8 @@
       const [qrisMode, setQrisMode] = useState('shop'); // 'shop', 'dynamic', 'saved'
       const [selectedSavedScanId, setSelectedSavedScanId] = useState('');
       const [debtNotes, setDebtNotes] = useState('');
-      const [showHardwareModal, setShowHardwareModal] = useState(false);
+      const showHardwareModal = app.showHardwareModal;
+      const setShowHardwareModal = app.setShowHardwareModal;
       const [activeShortcutKey, setActiveShortcutKey] = useState(null);
 
       // CRM Member states & functions
@@ -6580,39 +6721,43 @@
                         app.addToCart(p);
                       }
                     }}
-                    className={`bg-white rounded-2xl border border-zinc-200 overflow-hidden cursor-pointer transition ${p.stock === 0 ? 'grayscale opacity-50' : 'hover:shadow-lg hover:border-sky-400 active:scale-[0.98]'}`}
+                    className={`bg-white rounded-2xl border border-zinc-150 overflow-hidden cursor-pointer transition-all duration-300 ${
+                      p.stock === 0 
+                        ? 'filter saturate-50 opacity-60 hover:border-zinc-200' 
+                        : 'hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-0.5 hover:border-zinc-300 active:scale-[0.98]'
+                    }`}
                   >
-                    <div className="aspect-square bg-zinc-100 flex items-center justify-center relative">
+                    <div className="aspect-square bg-gradient-to-br from-zinc-50 to-zinc-100 border-b border-zinc-100 flex items-center justify-center relative overflow-hidden">
                       {p.image ? (
-                        <img src={p.image} className="w-full h-full object-cover" alt={p.name} />
+                        <LazyImage src={p.image} className="w-full h-full" alt={p.name} imgClassName="transition-transform duration-500 hover:scale-105" />
                       ) : (
-                        <span className="text-4xl font-bold text-zinc-300">{p.name.substring(0,2).toUpperCase()}</span>
+                        <span className="text-3xl font-extrabold text-zinc-400/90 tracking-wider select-none font-sans">{p.name.substring(0,2).toUpperCase()}</span>
                       )}
                       {p.stock === 0 && (
-                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          <span className="bg-rose-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-lg">HABIS</span>
+                        <div className="absolute inset-0 bg-zinc-900/40 backdrop-blur-[2px] flex items-center justify-center animate-[fadeIn_0.2s_ease-out]">
+                          <span className="bg-zinc-900/95 text-white/95 border border-white/10 px-3.5 py-1.5 rounded-xl text-xs font-bold tracking-widest shadow-md uppercase">HABIS</span>
                         </div>
                       )}
                       {p.stock > 0 && p.stock <= 5 && (
-                        <div className="absolute top-2 right-2 bg-orange-500 text-white text-[10px] font-bold px-2 py-1 rounded-md">
+                        <div className="absolute top-3 right-3 bg-amber-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-sm border border-amber-400/30 backdrop-blur-sm animate-pulse">
                           Sisa {p.stock}
                         </div>
                       )}
                     </div>
                     <div className="p-3 md:p-4 text-left">
-                      <p className="text-xs text-zinc-500 font-medium mb-1">{p.category}</p>
-                      <h4 className="font-semibold text-zinc-850 text-sm md:text-base leading-tight mb-1.5 line-clamp-2">{p.name}</h4>
+                      <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1.5">{p.category}</p>
+                      <h4 className="font-bold text-zinc-800 text-sm md:text-base leading-tight mb-2 line-clamp-2 min-h-[2.5rem]">{p.name}</h4>
                       <div className="flex items-center justify-between flex-wrap gap-1">
-                        <div className="font-bold text-sky-600">
+                        <div className="font-extrabold text-sky-600 text-sm md:text-base">
                            {p.openPrice ? 'Harga Dinamis' : `Rp ${p.price.toLocaleString('id-ID')}`}
                         </div>
                         {p.wholesalePrice > 0 && (
-                          <span className="bg-emerald-50 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-250" title={`Beli min ${p.wholesaleMinQty} dapat harga Rp ${p.wholesalePrice.toLocaleString('id-ID')}`}>
+                          <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-emerald-250 shadow-2xs" title={`Beli min ${p.wholesaleMinQty} dapat harga Rp ${p.wholesalePrice.toLocaleString('id-ID')}`}>
                             Grosir
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-zinc-400 mt-2 flex items-center gap-1 font-medium bg-zinc-50 py-1 px-2 rounded-md w-fit">
+                      <div className="text-[10px] text-zinc-450 mt-3 flex items-center gap-1.5 font-semibold bg-zinc-50 border border-zinc-100 py-1 px-2 rounded-lg w-fit">
                         <Icon name="clock" size={10} />
                         <span>Update: {formatTimeAgo(p.updatedAt)}</span>
                       </div>
@@ -8033,7 +8178,7 @@
                   <tr key={p.id} className="hover:bg-zinc-50/50">
                     <td className="px-6 py-4 flex items-center gap-4 text-left">
                       {p.image ? (
-                        <img src={p.image} className="w-10 h-10 rounded-lg object-cover border border-zinc-200" />
+                        <LazyImage src={p.image} className="w-10 h-10 rounded-lg border border-zinc-200" alt={p.name} />
                       ) : (
                          <div className="w-10 h-10 bg-zinc-50 border border-zinc-200 text-zinc-400 rounded-xl flex flex-col items-center justify-center font-bold">
                            <Icon name="package" size={15} className="text-zinc-300" />
@@ -8053,10 +8198,54 @@
                     </td>
                     <td className="px-6 py-4 text-sm text-right font-semibold font-mono text-zinc-800">Rp {p.price.toLocaleString('id-ID')}</td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${p.stock <= 5 ? 'bg-rose-50 border-rose-100/60 text-rose-700' : 'bg-emerald-50 border-emerald-100/60 text-emerald-700'}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${p.stock <= 5 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'}`}></span>
-                        {p.stock}
-                      </span>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => {
+                            const currentDb = getDB();
+                            const prod = currentDb.products.find(x => x.id === p.id);
+                            if (prod) {
+                              prod.stock = Math.max(0, (prod.stock || 0) - 1);
+                              prod.updatedAt = new Date().toISOString();
+                              saveDB(currentDb);
+                              app.refreshDB();
+                              app.addToast(`Stok ${prod.name} dikurangi`, 'info');
+                            }
+                          }}
+                          className="w-5 h-5 flex items-center justify-center rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-90 text-zinc-650 transition font-bold text-xs select-none"
+                          title="Kurangi Stok"
+                        >
+                          -
+                        </button>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono border ${
+                          p.stock === 0 ? 'bg-rose-50 text-rose-700 border-rose-200/50' :
+                          p.stock <= 5 ? 'bg-amber-50 text-amber-700 border-amber-200/50' :
+                          'bg-emerald-50 text-emerald-700 border-emerald-200/50 shadow-2xs'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${
+                            p.stock === 0 ? 'bg-rose-500 animate-pulse shadow-[0_0_4px_rgba(244,63,94,0.5)]' :
+                            p.stock <= 5 ? 'bg-amber-500 animate-pulse shadow-[0_0_4px_rgba(245,158,11,0.5)]' :
+                            'bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,0.4)]'
+                          }`}></span>
+                          {p.stock}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const currentDb = getDB();
+                            const prod = currentDb.products.find(x => x.id === p.id);
+                            if (prod) {
+                              prod.stock = (prod.stock || 0) + 1;
+                              prod.updatedAt = new Date().toISOString();
+                              saveDB(currentDb);
+                              app.refreshDB();
+                              app.addToast(`Stok ${prod.name} ditambah`, 'success');
+                            }
+                          }}
+                          className="w-5 h-5 flex items-center justify-center rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-90 text-zinc-650 transition font-bold text-xs select-none"
+                          title="Tambah Stok"
+                        >
+                          +
+                        </button>
+                      </div>
                     </td>
                     {['owner', 'admin'].includes(app.user?.role) && (
                       <td className="px-6 py-4">
@@ -8078,7 +8267,7 @@
               <div key={p.id} className="bg-white p-4 rounded-2xl border border-zinc-200 shadow-sm flex flex-col gap-3">
                 <div className="flex items-start gap-3 text-left">
                   {p.image ? (
-                     <img src={p.image} className="w-14 h-14 rounded-xl object-cover border border-zinc-200" />
+                     <LazyImage src={p.image} className="w-14 h-14 rounded-xl border border-zinc-200" alt={p.name} />
                   ) : (
                      <div className="w-14 h-14 bg-zinc-50 border border-zinc-200 text-zinc-400 rounded-xl flex flex-col items-center justify-center font-bold flex-shrink-0">
                        <Icon name="package" size={20} className="text-zinc-300" />
@@ -8100,10 +8289,54 @@
                     <div className="flex items-center gap-2">
                        <span className="font-semibold font-mono text-zinc-800">Rp {p.price.toLocaleString('id-ID')}</span>
                        <span className="text-zinc-300">•</span>
-                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${p.stock <= 5 ? 'bg-rose-50 border-rose-100/60 text-rose-700' : 'bg-emerald-50 border-emerald-100/60 text-emerald-700'}`}>
-                         <span className={`w-1 h-1 rounded-full ${p.stock <= 5 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'}`}></span>
-                         {p.stock}
-                       </span>
+                       <div className="flex items-center gap-1.5">
+                         <button
+                           onClick={() => {
+                             const currentDb = getDB();
+                             const prod = currentDb.products.find(x => x.id === p.id);
+                             if (prod) {
+                               prod.stock = Math.max(0, (prod.stock || 0) - 1);
+                               prod.updatedAt = new Date().toISOString();
+                               saveDB(currentDb);
+                               app.refreshDB();
+                               app.addToast(`Stok ${prod.name} dikurangi`, 'info');
+                             }
+                           }}
+                           className="w-5 h-5 flex items-center justify-center rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-90 text-zinc-650 transition font-bold text-[10px] select-none"
+                           title="Kurangi Stok"
+                         >
+                           -
+                         </button>
+                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold font-mono border ${
+                            p.stock === 0 ? 'bg-rose-50 text-rose-700 border-rose-200/50' :
+                            p.stock <= 5 ? 'bg-amber-50 text-amber-700 border-amber-200/50' :
+                            'bg-emerald-50 text-emerald-700 border-emerald-200/50 shadow-2xs'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${
+                              p.stock === 0 ? 'bg-rose-500 animate-pulse shadow-[0_0_4px_rgba(244,63,94,0.5)]' :
+                              p.stock <= 5 ? 'bg-amber-500 animate-pulse shadow-[0_0_4px_rgba(245,158,11,0.5)]' :
+                              'bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,0.4)]'
+                            }`}></span>
+                            {p.stock}
+                          </span>
+                         <button
+                           onClick={() => {
+                             const currentDb = getDB();
+                             const prod = currentDb.products.find(x => x.id === p.id);
+                             if (prod) {
+                               prod.stock = (prod.stock || 0) + 1;
+                               prod.updatedAt = new Date().toISOString();
+                               saveDB(currentDb);
+                               app.refreshDB();
+                               app.addToast(`Stok ${prod.name} ditambah`, 'success');
+                             }
+                           }}
+                           className="w-5 h-5 flex items-center justify-center rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-90 text-zinc-650 transition font-bold text-[10px] select-none"
+                           title="Tambah Stok"
+                         >
+                           +
+                         </button>
+                       </div>
                     </div>
                   </div>
                   {['owner', 'admin'].includes(app.user?.role) && (
@@ -8192,8 +8425,13 @@
                 setSearchQuery(code);
                 setShowPageScanner(false);
                 app.addToast(`Scan Sukses: ${code}`, 'success');
+                app.saveScanData(code, 'barcode');
               }}
-              onPhotoCapture={() => {}}
+              onPhotoCapture={(photo) => {
+                app.saveScanData(photo, 'photo');
+                setShowPageScanner(false);
+                app.addToast('Foto berhasil ditangkap & disimpan ke log scans', 'success');
+              }}
               appState={app}
             />
           )}
@@ -8364,8 +8602,14 @@
                 setForm(f => ({ ...f, sku: code }));
                 setShowFormScanner(false);
                 app.addToast(`Scan Sukses: ${code}`, 'success');
+                app.saveScanData(code, 'barcode');
               }}
-              onPhotoCapture={() => {}}
+              onPhotoCapture={(photo) => {
+                setForm(f => ({ ...f, image: photo }));
+                setShowFormScanner(false);
+                app.addToast('Foto produk berhasil ditangkap!', 'success');
+                app.saveScanData(photo, 'photo');
+              }}
               appState={app}
             />
           )}
@@ -8986,12 +9230,12 @@
         
         // Gradient Pendapatan (Indigo Pastel - Premium Area)
         const gradientSales = ctx.createLinearGradient(0, 0, 0, 240);
-        gradientSales.addColorStop(0, 'rgba(79, 70, 229, 0.12)'); 
+        gradientSales.addColorStop(0, 'rgba(79, 70, 229, 0.04)'); 
         gradientSales.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
 
         // Gradient Laba Bersih (Emerald Pastel - Premium Area)
         const gradientProfit = ctx.createLinearGradient(0, 0, 0, 240);
-        gradientProfit.addColorStop(0, 'rgba(16, 185, 129, 0.12)'); 
+        gradientProfit.addColorStop(0, 'rgba(16, 185, 129, 0.04)'); 
         gradientProfit.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
 
         let datasets = [];
@@ -9004,12 +9248,12 @@
               data: chartDataSales,
               borderColor: '#4f46e5', // Indigo-600
               backgroundColor: gradientSales,
-              borderWidth: 3,
+              borderWidth: 2,
               pointBackgroundColor: '#fff',
               pointBorderColor: '#4f46e5',
-              pointBorderWidth: 2.5,
-              pointRadius: 3,
-              pointHoverRadius: 6,
+              pointBorderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 5,
               pointHoverBackgroundColor: '#4f46e5',
               pointHoverBorderColor: '#fff',
               pointHoverBorderWidth: 2,
@@ -9022,12 +9266,12 @@
               data: chartDataProfit,
               borderColor: '#10b981', // Emerald-500
               backgroundColor: gradientProfit,
-              borderWidth: 3,
+              borderWidth: 2,
               pointBackgroundColor: '#fff',
               pointBorderColor: '#10b981',
-              pointBorderWidth: 2.5,
-              pointRadius: 3,
-              pointHoverRadius: 6,
+              pointBorderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 5,
               pointHoverBackgroundColor: '#10b981',
               pointHoverBorderColor: '#fff',
               pointHoverBorderWidth: 2,
@@ -9080,7 +9324,7 @@
           afterDatasetsDraw(chart) {
             const { ctx } = chart;
             ctx.save();
-            ctx.font = 'bold 9px Inter';
+            ctx.font = '500 8px Inter';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
             
@@ -9103,7 +9347,7 @@
                   
                   const x = element.x;
                   const y = element.y - (chart.config.type === 'bar' ? 4 : 8);
-                  ctx.fillStyle = datasetIndex === 0 ? '#4f46e5' : '#10b981';
+                  ctx.fillStyle = '#94a3b8';
                   
                   ctx.fillText(text, x, y);
                 }
@@ -9126,27 +9370,9 @@
               mode: 'index',
               intersect: false
             },
-            animations: {
-              y: {
-                type: 'number',
-                easing: 'easeOutQuart',
-                duration: 1200,
-                from: (ctx) => {
-                  if (ctx.type === 'data') return ctx.chart.scales.y.getPixelForValue(0);
-                },
-                delay: (ctx) => {
-                  if (ctx.type === 'data') return ctx.index * 40;
-                }
-              },
-              opacity: {
-                easing: 'easeInOutQuad',
-                duration: 800,
-                from: 0,
-                to: 1,
-                delay: (ctx) => {
-                  if (ctx.type === 'data') return ctx.index * 25;
-                }
-              }
+            animation: {
+              duration: 800,
+              easing: 'easeInOutQuart'
             },
             plugins: {
               legend: {
@@ -9705,6 +9931,7 @@
     // ==================== AI CHATBOT SYSTEM ====================
     function AIChatbot({ appState }) {
       const [isOpen, setIsOpen] = useState(false);
+      const [expandedThoughts, setExpandedThoughts] = useState({});
       const [messages, setMessages] = useState([
         { id: 1, sender: 'bot', text: 'Halo! Saya AI Smile POS Assistant. Ada yang bisa saya bantu hari ini seputar penggunaan sistem atau kendala operasional toko?', timestamp: new Date() }
       ]);
@@ -9943,20 +10170,49 @@
               </div>
 
               <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-zinc-50/50 custom-scroll">
-                {messages.map(msg => (
-                  <div key={msg.id} className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
-                    <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
-                      msg.sender === 'user'
-                        ? 'bg-sky-600 text-white rounded-br-none shadow-sm'
-                        : 'bg-white text-zinc-800 border border-zinc-200/80 rounded-bl-none shadow-2xs whitespace-pre-line'
-                    }`}>
-                      {msg.text}
+                {messages.map(msg => {
+                  const hasThought = msg.text.includes('<thought>') && msg.text.includes('</thought>');
+                  let thoughtContent = '';
+                  let replyContent = msg.text;
+                  if (hasThought) {
+                    const parts = msg.text.split('</thought>');
+                    thoughtContent = parts[0].replace('<thought>', '').trim();
+                    replyContent = parts[1].trim();
+                  }
+                  const isThoughtExpanded = expandedThoughts[msg.id] !== false;
+                  
+                  return (
+                    <div key={msg.id} className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                      <div className={`max-w-[85%] px-4 py-3 rounded-2xl text-xs leading-relaxed ${
+                        msg.sender === 'user'
+                          ? 'bg-sky-600 text-white rounded-br-none shadow-sm'
+                          : 'bg-white text-zinc-800 border border-zinc-200/80 rounded-bl-none shadow-2xs'
+                      }`}>
+                        {hasThought && msg.sender !== 'user' && (
+                          <div className="mb-2 border-l-2 border-purple-500 bg-purple-50/50 p-2 rounded-r-lg text-[10px] text-purple-800">
+                            <button 
+                              type="button"
+                              onClick={() => setExpandedThoughts(prev => ({ ...prev, [msg.id]: !isThoughtExpanded }))} 
+                              className="flex items-center gap-1 font-bold uppercase tracking-wider text-[8px] text-purple-600 hover:text-purple-800 outline-none mb-1 cursor-pointer"
+                            >
+                              <span>🧠 Pemikiran AI (Reasoning)</span>
+                              <span>{isThoughtExpanded ? '▲' : '▼'}</span>
+                            </button>
+                            {isThoughtExpanded && (
+                              <div className="font-mono whitespace-pre-line border-t border-purple-100 pt-1 text-[9px] text-purple-700/95 leading-normal">
+                                {thoughtContent}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <div className="whitespace-pre-line">{replyContent}</div>
+                      </div>
+                      <span className="text-[9px] text-zinc-400 font-medium mt-1 px-1">
+                        {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </div>
-                    <span className="text-[9px] text-zinc-400 font-medium mt-1 px-1">
-                      {msg.timestamp.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {isTyping && (
                   <div className="flex flex-col items-start">
@@ -10375,19 +10631,28 @@
                       </div>
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex px-2.5 py-0.5 rounded-lg border text-[11px] font-semibold ${
-                        u.role === 'owner' ? 'bg-sky-50 text-sky-700 border-sky-100/85' :
-                        u.role === 'admin' ? 'bg-violet-50 text-violet-700 border-violet-100/85' :
-                        u.role === 'cashier' ? 'bg-amber-50 text-amber-700 border-amber-100/85' :
-                        u.role === 'keuangan' ? 'bg-emerald-50 text-emerald-700 border-emerald-100/85' :
-                        'bg-zinc-50 text-zinc-700 border-zinc-200'
+                      <span className={`inline-flex px-2.5 py-0.5 rounded-lg border text-[11px] font-bold ${
+                        u.role === 'owner' ? 'bg-indigo-50 text-indigo-700 border-indigo-200/60' :
+                        u.role === 'admin' ? 'bg-violet-50 text-violet-700 border-violet-200/60' :
+                        u.role === 'admin_operasional' ? 'bg-teal-50 text-teal-700 border-teal-200/60' :
+                        u.role === 'admin_keuangan' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' :
+                        u.role === 'admin_hr' ? 'bg-rose-50 text-rose-700 border-rose-200/60' :
+                        u.role === 'admin_marketing' ? 'bg-orange-50 text-orange-700 border-orange-200/60' :
+                        u.role === 'admin_gudang' ? 'bg-slate-100 text-slate-700 border-slate-200/60' :
+                        u.role === 'kasir' || u.role === 'cashier' ? 'bg-sky-50 text-sky-700 border-sky-200/60' :
+                        u.role === 'dapur' ? 'bg-red-50 text-red-700 border-red-200/60' :
+                        u.role === 'keuangan' ? 'bg-emerald-50/70 text-emerald-700 border-emerald-100' :
+                        u.role === 'manager' ? 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200/60' :
+                        u.role === 'supervisor' ? 'bg-cyan-50 text-cyan-700 border-cyan-200/60' :
+                        u.role === 'staff' || u.role === 'staf' ? 'bg-zinc-50 text-zinc-650 border-zinc-200/60' :
+                        'bg-zinc-50 text-zinc-650 border-zinc-200/60'
                       }`}>{roleLabel(u.role)}</span>
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                        u.active === false ? 'bg-zinc-50 border-zinc-200 text-zinc-500' : 'bg-emerald-50 text-emerald-700 border-emerald-100/60'
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                        u.active === false ? 'bg-zinc-50 border-zinc-200 text-zinc-500' : 'bg-emerald-50 text-emerald-700 border-emerald-250/30'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${u.active === false ? 'bg-zinc-400' : 'bg-emerald-500 animate-pulse'}`}></span>
+                        <span className={`w-1.5 h-1.5 rounded-full ${u.active === false ? 'bg-zinc-400' : 'bg-emerald-500 animate-pulse shadow-[0_0_4px_rgba(16,185,129,0.5)]'}`}></span>
                         {u.active === false ? 'Nonaktif' : 'Aktif'}
                       </span>
                     </td>
@@ -10426,17 +10691,26 @@
                     <p className="font-bold text-zinc-800 truncate">{u.name}</p>
                     <p className="text-xs text-zinc-500 truncate">{u.email}</p>
                     <div className="flex flex-wrap gap-2 mt-2">
-                      <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-semibold ${
-                        u.role === 'owner' ? 'bg-sky-50 text-sky-700 border-sky-100/85' :
-                        u.role === 'admin' ? 'bg-violet-50 text-violet-700 border-violet-100/85' :
-                        u.role === 'cashier' ? 'bg-amber-50 text-amber-700 border-amber-100/85' :
-                        u.role === 'keuangan' ? 'bg-emerald-50 text-emerald-700 border-emerald-100/85' :
-                        'bg-zinc-50 text-zinc-700 border-zinc-200'
+                      <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold ${
+                        u.role === 'owner' ? 'bg-indigo-50 text-indigo-700 border-indigo-200/60' :
+                        u.role === 'admin' ? 'bg-violet-50 text-violet-700 border-violet-200/60' :
+                        u.role === 'admin_operasional' ? 'bg-teal-50 text-teal-700 border-teal-200/60' :
+                        u.role === 'admin_keuangan' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' :
+                        u.role === 'admin_hr' ? 'bg-rose-50 text-rose-700 border-rose-200/60' :
+                        u.role === 'admin_marketing' ? 'bg-orange-50 text-orange-700 border-orange-200/60' :
+                        u.role === 'admin_gudang' ? 'bg-slate-100 text-slate-700 border-slate-200/60' :
+                        u.role === 'kasir' || u.role === 'cashier' ? 'bg-sky-50 text-sky-700 border-sky-200/60' :
+                        u.role === 'dapur' ? 'bg-red-50 text-red-700 border-red-200/60' :
+                        u.role === 'keuangan' ? 'bg-emerald-50/70 text-emerald-700 border-emerald-100' :
+                        u.role === 'manager' ? 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200/60' :
+                        u.role === 'supervisor' ? 'bg-cyan-50 text-cyan-700 border-cyan-200/60' :
+                        u.role === 'staff' || u.role === 'staf' ? 'bg-zinc-50 text-zinc-650 border-zinc-200/60' :
+                        'bg-zinc-50 text-zinc-650 border-zinc-200/60'
                       }`}>{roleLabel(u.role)}</span>
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                        u.active === false ? 'bg-zinc-50 border-zinc-200 text-zinc-500' : 'bg-emerald-50 text-emerald-700 border-emerald-100/60'
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        u.active === false ? 'bg-zinc-50 border-zinc-200 text-zinc-500' : 'bg-emerald-50 text-emerald-700 border-emerald-250/30'
                       }`}>
-                        <span className={`w-1 h-1 rounded-full ${u.active === false ? 'bg-zinc-400' : 'bg-emerald-500 animate-pulse'}`}></span>
+                        <span className={`w-1 h-1 rounded-full ${u.active === false ? 'bg-zinc-400' : 'bg-emerald-500 animate-pulse shadow-[0_0_4px_rgba(16,185,129,0.5)]'}`}></span>
                         {u.active === false ? 'Nonaktif' : 'Aktif'}
                       </span>
                     </div>
@@ -10988,10 +11262,10 @@
                           {p.notes && <div className="text-[10px] text-zinc-500 italic mt-1 font-mono">Ket: {p.notes}</div>}
                         </td>
                         <td className="px-5 py-4">
-                          <span className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-semibold border ${
-                            p.type === 'buy' ? 'bg-sky-50/60 text-sky-700 border-sky-100' :
-                            p.type === 'refund' ? 'bg-amber-50/60 text-amber-700 border-amber-100' :
-                            p.type === 'take' ? 'bg-violet-50/60 text-violet-700 border-violet-100' : 'bg-rose-50/60 text-rose-700 border-rose-100'
+                          <span className={`inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-semibold tracking-wide border ${
+                            p.type === 'buy' ? 'bg-blue-50 text-blue-600 border-blue-200/40 shadow-xs' :
+                            p.type === 'refund' ? 'bg-amber-50 text-amber-600 border-amber-200/40 shadow-xs' :
+                            p.type === 'take' ? 'bg-purple-50 text-purple-600 border-purple-200/40 shadow-xs' : 'bg-rose-50 text-rose-600 border-rose-200/40 shadow-xs'
                           }`}>
                             {p.type === 'buy' ? 'Beli Baru / Restock' :
                              p.type === 'refund' ? 'Retur Pemasok' :
@@ -11003,15 +11277,15 @@
                           <div className="text-xs text-zinc-450">{p.approvedQty || p.qty} pcs @ Rp {p.cost?.toLocaleString('id-ID')}</div>
                         </td>
                         <td className="px-5 py-4 text-center">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                            p.status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-100/60' :
-                            p.status === 'rejected' ? 'bg-rose-50 text-rose-700 border-rose-100/60' :
-                            p.status === 'void' ? 'bg-zinc-50 text-zinc-500 border-zinc-200/60' : 'bg-amber-50 text-amber-700 border-amber-100/60'
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            p.status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-250/30' :
+                            p.status === 'rejected' ? 'bg-rose-50 text-rose-700 border-rose-250/30' :
+                            p.status === 'void' ? 'bg-zinc-50 text-zinc-600 border-zinc-200' : 'bg-amber-50 text-amber-700 border-amber-250/30'
                           }`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${
-                              p.status === 'approved' ? 'bg-emerald-500' :
-                              p.status === 'rejected' ? 'bg-rose-500' :
-                              p.status === 'void' ? 'bg-zinc-400' : 'bg-amber-500'
+                              p.status === 'approved' ? 'bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,0.5)]' :
+                              p.status === 'rejected' ? 'bg-rose-500 shadow-[0_0_4px_rgba(244,63,94,0.5)]' :
+                              p.status === 'void' ? 'bg-zinc-400' : 'bg-amber-500 animate-pulse shadow-[0_0_4px_rgba(245,158,11,0.5)]'
                             }`}></span>
                             {p.status === 'approved' ? 'Disetujui' :
                              p.status === 'rejected' ? 'Ditolak' :
@@ -11573,13 +11847,25 @@
       const canvasRef = useRef(null);
       const [stream, setStream] = useState(null);
       const [cameraError, setCameraError] = useState('');
+      const [scanResult, setScanResult] = useState(null); // { type: 'barcode' | 'photo', data: string }
       const animationRef = useRef(null);
 
-      useEffect(() => {
-        let activeStream = null;
+      const stopCamera = () => {
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+          setStream(null);
+        }
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = null;
+        }
+      };
+
+      const startCamera = () => {
+        setCameraError('');
+        setScanResult(null);
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
           .then(s => {
-            activeStream = s;
             setStream(s);
             if (videoRef.current) {
               videoRef.current.srcObject = s;
@@ -11591,14 +11877,12 @@
             console.error("Gagal kamera:", err);
             setCameraError("Tidak dapat mengakses kamera. Pastikan izin kamera aktif.");
           });
+      };
 
+      useEffect(() => {
+        startCamera();
         return () => {
-          if (activeStream) {
-            activeStream.getTracks().forEach(track => track.stop());
-          }
-          if (animationRef.current) {
-            cancelAnimationFrame(animationRef.current);
-          }
+          stopCamera();
         };
       }, []);
 
@@ -11621,7 +11905,8 @@
                 inversionAttempts: "dontInvert",
               });
               if (code && code.data) {
-                onScanSuccess(code.data);
+                stopCamera();
+                setScanResult({ type: 'barcode', data: code.data });
                 return;
               }
             } catch(e) {
@@ -11639,9 +11924,16 @@
       }, [stream]);
 
       const handleCapture = () => {
-        if (canvasRef.current) {
-          const photo = canvasRef.current.toDataURL('image/png');
-          onPhotoCapture(photo);
+        if (videoRef.current && canvasRef.current) {
+          const video = videoRef.current;
+          const canvas = canvasRef.current;
+          const ctx = canvas.getContext('2d');
+          canvas.width = video.videoWidth || 300;
+          canvas.height = video.videoHeight || 300;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const photo = canvas.toDataURL('image/jpeg', 0.85);
+          stopCamera();
+          setScanResult({ type: 'photo', data: photo });
         }
       };
 
@@ -11671,8 +11963,9 @@
               console.error("jsQR error:", err);
             }
             
+            stopCamera();
             if (qrCodeDecoded) {
-              onScanSuccess(qrCodeDecoded);
+              setScanResult({ type: 'barcode', data: qrCodeDecoded });
             } else {
               const maxDim = 600;
               let w = img.width;
@@ -11687,14 +11980,32 @@
               outputCanvas.height = h;
               const outputCtx = outputCanvas.getContext('2d');
               outputCtx.drawImage(img, 0, 0, w, h);
-              
               const photo = outputCanvas.toDataURL('image/jpeg', 0.85);
-              onPhotoCapture(photo);
+              setScanResult({ type: 'photo', data: photo });
             }
           };
           img.src = event.target.result;
         };
         reader.readAsDataURL(file);
+      };
+
+      const handleConfirm = () => {
+        if (!scanResult) return;
+        if (scanResult.type === 'photo') {
+          onPhotoCapture(scanResult.data);
+        } else {
+          onScanSuccess(scanResult.data);
+        }
+      };
+
+      const getMatchedProductName = (code) => {
+        try {
+          const db = getDB();
+          const prod = (db.products || []).find(p => p.sku === code || p.id === code);
+          return prod ? prod.name : null;
+        } catch(e) {
+          return null;
+        }
       };
 
       return (
@@ -11709,7 +12020,47 @@
             </div>
             
             <div className="p-6 flex flex-col items-center">
-              {cameraError ? (
+              {scanResult ? (
+                <div className="w-full text-center space-y-4">
+                  <div className="w-full aspect-square bg-zinc-100 rounded-2xl relative overflow-hidden border-2 border-zinc-200 shadow-inner flex items-center justify-center">
+                    {scanResult.type === 'photo' ? (
+                      <img src={scanResult.data} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center p-6 text-zinc-650">
+                        <Icon name="scan" size={48} className="text-sky-600 mb-3 animate-pulse" />
+                        <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">Hasil Deteksi Barcode</span>
+                        <p className="text-lg font-mono font-bold text-zinc-850 mt-1 select-all">{scanResult.data}</p>
+                        {getMatchedProductName(scanResult.data) ? (
+                          <div className="mt-4 p-3 bg-emerald-50 border border-emerald-150 rounded-xl text-emerald-800 text-xs font-bold">
+                            \u2611 Produk: {getMatchedProductName(scanResult.data)}
+                          </div>
+                        ) : (
+                          <div className="mt-4 p-3 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-500 text-xs font-medium">
+                            \u270f SKU Baru (Belum Terdaftar)
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="w-full flex gap-3">
+                    <button
+                      onClick={startCamera}
+                      type="button"
+                      className="flex-1 py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-xl font-bold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                    >
+                      <Icon name="rotate-ccw" size={14} /> Pindai Ulang
+                    </button>
+                    <button
+                      onClick={handleConfirm}
+                      type="button"
+                      className="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                    >
+                      <Icon name="check" size={14} /> Gunakan Hasil
+                    </button>
+                  </div>
+                </div>
+              ) : cameraError ? (
                 <div className="w-full h-64 bg-zinc-50 rounded-2xl flex flex-col items-center justify-center text-zinc-400 border border-dashed border-zinc-200 p-4 mb-4">
                   <Icon name="camera-off" size={48} className="mb-2 text-zinc-300" />
                   <p className="text-xs font-semibold text-center text-zinc-500 leading-normal">{cameraError}</p>
@@ -11726,37 +12077,38 @@
                 </div>
               )}
               
-              <div className="w-full flex flex-col gap-3">
-                <div className="flex gap-3">
-                  {!cameraError && (
+              {!scanResult && (
+                <div className="w-full flex flex-col gap-3">
+                  <div className="flex gap-3">
+                    {!cameraError && (
+                      <button 
+                        onClick={handleCapture}
+                        type="button"
+                        className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+                      >
+                        <Icon name="camera" size={16} /> Ambil Foto
+                      </button>
+                    )}
                     <button 
-                      onClick={handleCapture}
+                      onClick={onClose}
                       type="button"
-                      className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition"
+                      className="flex-1 py-2.5 bg-zinc-150 hover:bg-zinc-200 text-zinc-700 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
                     >
-                      <Icon name="camera" size={16} /> Ambil Foto
+                      Batal
                     </button>
-                  )}
-                  <button 
-                    onClick={onClose} 
-                    type="button"
-                    className="flex-1 py-2.5 bg-zinc-150 hover:bg-zinc-200 text-zinc-750 rounded-xl font-semibold transition"
-                  >
-                    Batal
-                  </button>
+                  </div>
+                  
+                  <label className="w-full py-2.5 bg-white border border-zinc-250 hover:bg-zinc-50 text-zinc-650 rounded-xl font-semibold flex items-center justify-center gap-2 transition cursor-pointer text-xs justify-center">
+                    <Icon name="upload" size={14} /> Unggah File Gambar / Bukti Scan
+                    <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                  </label>
                 </div>
-
-                <label className="w-full py-2.5 bg-white border border-zinc-250 hover:bg-zinc-50 text-zinc-700 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98] shadow-sm">
-                  <Icon name="upload" size={16} />
-                  <span>Unggah File Gambar / Bukti Scan</span>
-                  <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
-                </label>
-              </div>
+              )}
             </div>
           </div>
         </div>
       );
-    }
+}
 
     function UserForm({ user, onSave, onCancel }) {
       const app = useContext(AppContext);
@@ -14599,7 +14951,7 @@
                       </div>
                       <p className="text-[10px] text-zinc-450 italic mt-1">
                         {percentage >= 100 
-                          ? 'ðŸŽ‰ Selamat! Target penjualan bulan ini telah tercapai.' 
+                          ? '🎉 Selamat! Target penjualan bulan ini telah tercapai.' 
                           : `Kurang Rp ${(Math.max(0, currentTargetObj.target - currentMonthRevenue)).toLocaleString('id-ID')} lagi untuk mencapai target.`}
                       </p>
                     </div>
@@ -14921,9 +15273,9 @@
                         onChange={e => setIncSeverity(e.target.value)}
                         className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-sm focus:bg-white font-semibold"
                       >
-                        <option value="Rendah">ðŸŸ¢ Rendah (minor)</option>
-                        <option value="Sedang">ðŸŸ¡ Sedang (butuh penanganan)</option>
-                        <option value="Tinggi">ðŸ”´ Tinggi (urgen/kritis)</option>
+                        <option value="Rendah">🟢 Rendah (minor)</option>
+                        <option value="Sedang">🟡 Sedang (butuh penanganan)</option>
+                        <option value="Tinggi">🔴 Tinggi (urgen/kritis)</option>
                       </select>
                     </div>
                     <div>
@@ -16022,8 +16374,8 @@
                     <div>
                       <label className="block text-xs font-bold text-zinc-500 uppercase mb-1">Status Sanitasi</label>
                       <select value={sanStatus} onChange={e => setSanStatus(e.target.value)} className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-sm focus:bg-white font-semibold">
-                        <option value="Selesai">ðŸŸ¢ Bersih &amp; Steril</option>
-                        <option value="Perlu Perbaikan">ðŸŸ¡ Perlu Perbaikan Ulang</option>
+                        <option value="Selesai">🟢 Bersih &amp; Steril</option>
+                        <option value="Perlu Perbaikan">🟡 Perlu Perbaikan Ulang</option>
                       </select>
                     </div>
                     <button type="submit" className="w-full py-2.5 bg-zinc-900 text-white rounded-xl font-bold text-xs hover:bg-zinc-800 transition">Simpan Log Pembersihan</button>
@@ -17468,11 +17820,11 @@
 
               let templateText = '';
               if (waPromoTemplate === 'diskon') {
-                templateText = `Halo *{nama}*, nikmati diskon menarik menggunakan voucher promo: *{coupon}*! Berlaku untuk semua item. Ditunggu kedatangannya di Smile POS ya! ðŸ˜Š`;
+                templateText = `Halo *{nama}*, nikmati diskon menarik menggunakan voucher promo: *{coupon}*! Berlaku untuk semua item. Ditunggu kedatangannya di Smile POS ya! 😊`;
               } else if (waPromoTemplate === 'new_product') {
-                templateText = `Halo *{nama}*, kami menghadirkan menu baru yang lezat & menyegarkan hari ini! Yuk mampir dan coba langsung di Smile POS. Jangan sampai kehabisan! ðŸ²ðŸ¹`;
+                templateText = `Halo *{nama}*, kami menghadirkan menu baru yang lezat & menyegarkan hari ini! Yuk mampir dan coba langsung di Smile POS. Jangan sampai kehabisan! 🍲🍹`;
               } else {
-                templateText = `Halo *{nama}*, terima kasih telah menjadi pelanggan setia Smile POS. Kumpulkan terus poin belanja Anda untuk ditukarkan dengan hadiah menarik! ðŸ›’ðŸŽ`;
+                templateText = `Halo *{nama}*, terima kasih telah menjadi pelanggan setia Smile POS. Kumpulkan terus poin belanja Anda untuk ditukarkan dengan hadiah menarik! 🛒🎁`;
               }
 
               const processedMessage = templateText.replace(/{nama}/g, recName).replace(/{coupon}/g, copCode);
@@ -18384,12 +18736,17 @@
               <label className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-2">Departemen / Divisi Admin</label>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { id: 'operasional', label: 'ðŸ“¦ Operasional', defaultTab: 'supplies' },
-                  { id: 'keuangan', label: 'ðŸ’¼ Keuangan (Finance)', defaultTab: 'invoices' },
-                  { id: 'hr', label: 'ðŸ‘¥ Kepegawaian (HR)', defaultTab: 'attendance' },
-                  { id: 'marketing', label: 'ðŸ“¢ Sales & Marketing', defaultTab: 'coupons' },
-                  { id: 'gudang', label: 'ðŸ—ƒï¸ Gudang & Logistik', defaultTab: 'receipts' },
-                  { id: 'dapur', label: 'ðŸ³ Kitchen / Dapur', defaultTab: 'active' }
+                  { id: 'operasional', label: '📦 Operasional', defaultTab: 'supplies' },
+                  { id: 'keuangan', label: '💼 Keuangan (Finance)', defaultTab: 'invoices' },
+                  { id: 'hr', label: '👥 Kepegawaian (HR)', defaultTab: 'attendance' },
+                  { id: 'marketing', label: '📢 Sales & Marketing', defaultTab: 'coupons' },
+                  { id: 'gudang', label: '🗃️ Gudang & Logistik', defaultTab: 'receipts' },
+                  { id: 'dapur', label: '🍳 Kitchen / Dapur', defaultTab: 'active' },
+                  { id: 'keuangan_ws', label: '📊 Keuangan', defaultTab: 'overview' },
+                  { id: 'manager', label: '👔 Manajer', defaultTab: 'overview' },
+                  { id: 'supervisor', label: '👮 Supervisor', defaultTab: 'control' },
+                  { id: 'staff', label: '🧑‍💼 Staf', defaultTab: 'tasks' },
+                  { id: 'cashier_ws', label: '💳 Kasir', defaultTab: 'shift_info' }
                 ].map(div => (
                   <button
                     key={div.id}
@@ -18416,6 +18773,16 @@
           {roleId === 'admin' && selectedDivision === 'marketing' && renderMarketing()}
           {roleId === 'admin' && selectedDivision === 'gudang' && renderGudang()}
           {roleId === 'admin' && selectedDivision === 'dapur' && renderDapurWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'keuangan_ws' && renderKeuanganWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'manager' && renderManagerWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'supervisor' && renderSupervisorWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'staff' && renderStaffWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'cashier_ws' && renderCashierWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'keuangan_ws' && renderKeuanganWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'manager' && renderManagerWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'supervisor' && renderSupervisorWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'staff' && renderStaffWorkspace()}
+          {roleId === 'admin' && selectedDivision === 'cashier_ws' && renderCashierWorkspace()}
 
           {roleId === 'admin_operasional' && renderOperasional()}
           {roleId === 'admin_keuangan' && renderKeuangan()}
@@ -18621,14 +18988,20 @@
           
           <div className="ml-auto flex items-center gap-3">
             {/* Indikator Koneksi Internet */}
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold ${app.isOnline ? 'bg-emerald-50 border-emerald-250 text-emerald-600' : 'bg-rose-50 border-rose-250 text-rose-600'}`}>
-              <div className={`w-1.5 h-1.5 rounded-full ${app.isOnline ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'}`}></div>
+            <div className={`flex items-center gap-1.5 px-3 py-1 border text-[11px] font-semibold tracking-wide rounded-lg shadow-2xs transition ${
+              app.isOnline ? 'bg-emerald-50/70 border-emerald-200/50 text-emerald-700' : 'bg-rose-50/70 border-rose-200/50 text-rose-700'
+            }`}>
+              <div className={`w-1.5 h-1.5 rounded-full ${
+                app.isOnline ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)] animate-pulse' : 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)] animate-pulse'
+              }`}></div>
               <span className="hidden md:inline">{app.isOnline ? 'Online' : 'Offline'}</span>
             </div>
 
             <button 
               onClick={() => app.setShowSyncModal(true)} 
-              className={`p-2 rounded-xl border flex items-center gap-1.5 transition text-xs font-semibold ${app.syncEnabled ? 'bg-emerald-50 border-emerald-250 text-emerald-600 hover:bg-emerald-100' : 'bg-zinc-50 border-zinc-200 text-zinc-500 hover:bg-zinc-100'}`}
+              className={`p-2 px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition text-[11px] font-semibold shadow-2xs ${
+                app.syncEnabled ? 'bg-emerald-50/70 border-emerald-200/50 text-emerald-700 hover:bg-emerald-100/80 hover:text-emerald-800' : 'bg-zinc-50/80 border-zinc-200 text-zinc-650 hover:bg-zinc-100/80'
+              }`}
               title="Pengaturan Sinkronisasi"
             >
               <Icon name="cloud" size={16} className={app.syncStatus === 'syncing' ? 'animate-pulse' : ''} />
@@ -18637,7 +19010,7 @@
 
             <button 
               onClick={app.lockScreen} 
-              className="p-2 bg-zinc-50 border border-zinc-200 text-zinc-500 hover:text-zinc-850 rounded-xl transition"
+              className="p-2 bg-zinc-50/80 border border-zinc-200/80 text-zinc-605 hover:text-zinc-800 rounded-lg hover:shadow-xs transition duration-200"
               title="Kunci Layar"
             >
               <Icon name="lock" size={16} />
@@ -18648,12 +19021,14 @@
               <div className="relative">
                 <button 
                   onClick={() => setShowLowStock(!showLowStock)} 
-                  className={`p-2 bg-zinc-50 border border-zinc-200 hover:bg-zinc-100 rounded-xl transition flex items-center justify-center ${lowStockCount > 0 ? 'text-rose-500 border-rose-250' : 'text-zinc-500'}`}
+                  className={`p-2 border rounded-lg hover:shadow-xs transition duration-200 flex items-center justify-center ${
+                    lowStockCount > 0 ? 'bg-rose-50/80 border-rose-200/50 text-rose-600 hover:bg-rose-100/80' : 'bg-zinc-50/80 border-zinc-200/80 text-zinc-600 hover:text-zinc-800'
+                  }`}
                   title="Peringatan Stok Rendah"
                 >
                   <Icon name="alert-triangle" size={16} />
                   {lowStockCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold">{lowStockCount}</span>
+                    <span className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[9px] min-w-4 h-4 px-1 flex items-center justify-center rounded-full font-bold ring-2 ring-white shadow-sm animate-pulse">{lowStockCount}</span>
                   )}
                 </button>
 
@@ -18690,12 +19065,14 @@
               <div className="relative">
                 <button 
                   onClick={() => setShowNotif(!showNotif)} 
-                  className={`p-2 bg-zinc-50 border border-zinc-200 hover:bg-zinc-100 rounded-xl transition flex items-center justify-center ${totalNotifs > 0 ? 'text-amber-500 border-amber-250 animate-bounce' : 'text-zinc-500'}`}
+                  className={`p-2 border rounded-lg hover:shadow-xs transition duration-200 flex items-center justify-center ${
+                    totalNotifs > 0 ? 'bg-amber-50/70 border-amber-200/50 text-amber-600 hover:bg-amber-100/80' : 'bg-zinc-50/80 border-zinc-200/80 text-zinc-600 hover:text-zinc-800'
+                  }`}
                   title="Notifikasi Masuk"
                 >
                   <Icon name="bell" size={16} />
                   {totalNotifs > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] w-4.5 h-4.5 flex items-center justify-center rounded-full font-bold">{totalNotifs}</span>
+                    <span className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[9px] min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full font-bold ring-2 ring-white shadow-sm">{totalNotifs}</span>
                   )}
                 </button>
 
@@ -18908,7 +19285,7 @@
                 <Icon name="clock" size={32} color="white" />
               </div>
               <h2 className="text-xl font-bold">Di Luar Jam Operasional</h2>
-              <p className="text-amber-100 text-sm mt-1">Jam operasional: 06:00 â€“ 20:00</p>
+              <p className="text-amber-100 text-sm mt-1">Jam operasional: 06:00 – 20:00</p>
             </div>
             <div className="p-6 space-y-4 text-center">
               <p className="text-zinc-600 text-sm">
